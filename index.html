@@ -98,7 +98,7 @@ button,select,input{font:inherit;color:inherit}
 
 .main{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:20px;padding:22px 24px 26px;align-items:start}
 .side{display:grid;gap:14px;min-width:0}
-.box{border:1px solid var(--c-line);background:var(--c-soft);border-radius:14px;padding:14px 16px;display:grid;gap:8px;align-content:start;min-width:0}
+.box{border:1px solid var(--box-line,var(--c-line));background:var(--box-bg,var(--c-soft));border-radius:14px;padding:14px 16px;display:grid;gap:8px;align-content:start;min-width:0}
 .box.small{min-height:112px}
 .box.large{min-height:280px}
 .box-title{font-size:13px;color:var(--c-muted);font-weight:var(--hw);letter-spacing:.06em}
@@ -374,6 +374,10 @@ function applyLook(){
   root.style.setProperty('--accent-soft','rgba('+hex2rgb(a).join(',')+','+(dark?.22:.12)+')');
   root.style.setProperty('--on-accent',lum(a)>.55?'#1d1b24':'#ffffff');
   card.style.setProperty('--accent-text',mix(a,dark?'#efedf5':'#1d1b24',dark?.4:.3));
+  /* The two free boxes take a soft tint of the theme colour (plain hex, so image export reads it). */
+  var base=dark?'#1b1a22':'#ffffff';
+  card.style.setProperty('--box-bg',mix(base,a,dark?.2:.12));
+  card.style.setProperty('--box-line',mix(base,a,dark?.38:.3));
   card.style.setProperty('--cover-a',mix(a,'#ffffff',.38));
   card.style.setProperty('--cover-b',mix(a,'#1d1b24',.22));
   card.style.setProperty('--font',f.stack);
