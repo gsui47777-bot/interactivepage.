@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>自介個人頁</title>
-<meta name="description" content="社群風格的個人自介頁：封面與頭貼、About me、自由填寫格子、可附照片的貼文，並可匯出成圖片。">
+<meta name="description" content="社群風格的個人自介頁：封面與頭貼、About me、自由填寫格子、可附照片與留言的貼文，並可匯出成圖片。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%238b45e8'/%3E%3Ccircle cx='16' cy='12' r='5' fill='white'/%3E%3Cpath d='M6 27c1-6 5-9 10-9s9 3 10 9z' fill='white'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600&display=swap">
@@ -137,6 +137,17 @@ button,select,input{font:inherit;color:inherit}
 .p-handle,.p-time{font-size:13px;color:var(--c-muted)}
 .p-text{margin:4px 0 0;font-size:15px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
 .p-actions{display:flex;gap:16px;margin-top:6px}
+.cmts{display:grid;gap:10px;margin-top:10px}
+.cmts:empty{display:none}
+.cmt{display:grid;grid-template-columns:14px 30px minmax(0,1fr);gap:8px;align-items:start}
+.cmt-l{color:var(--c-muted);line-height:30px;font-size:14px}
+.cmt-av{width:30px;height:30px;border-radius:50%;border:1px solid var(--box-line,var(--c-line));background:var(--box-bg,var(--c-soft)) center/cover;color:var(--accent-text);display:grid;place-items:center;font-size:13px;font-weight:var(--hw);padding:0;cursor:pointer}
+.cmt-av:hover{outline:2px solid var(--accent);outline-offset:1px}
+.cmt-body{min-width:0;display:grid;gap:1px}
+.cmt-head{display:flex;align-items:baseline;gap:8px;min-width:0}
+.cmt-name{font-size:13.5px;font-weight:var(--hw);min-width:3em}
+.cmt-del{margin-left:auto}
+.cmt-text{font-size:14px;line-height:1.65;min-height:1.65em}
 .act{background:none;border:0;padding:2px 0;color:var(--c-muted);font-size:13px;cursor:pointer}
 .act:hover{color:var(--c-text)}
 .act.on{color:var(--accent-text)}
@@ -267,6 +278,7 @@ button,select,input{font:inherit;color:inherit}
   <input type="file" id="avFile" accept="image/*" hidden>
   <input type="file" id="projFile" accept=".json,application/json" hidden>
   <input type="file" id="postFile" accept="image/*" multiple hidden>
+  <input type="file" id="cmtFile" accept="image/*" hidden>
 </div>
 
 <div class="sheet" id="sheet" hidden>
@@ -323,7 +335,7 @@ function defaults(){
       {title:'關於我',body:'喜歡的事\n手沖咖啡、二手書店、公路車\n\n正在學\n底片攝影、日文 N3\n\n想對你說\n歡迎留言聊聊，也可以推薦我好看的書。'}
     ],
     posts:[
-      {id:uid(),text:'今天把封面換成上週在海邊拍的照片，光線比預期好很多。',t:new Date(now-2*3600e3).toISOString(),likes:4,liked:false},
+      {id:uid(),text:'今天把封面換成上週在海邊拍的照片，光線比預期好很多。',t:new Date(now-2*3600e3).toISOString(),likes:4,liked:false,comments:[{id:uid(),name:'@mika',text:'這張海邊的照片好美，是哪一個海灘？',avatar:null}]},
       {id:uid(),text:'新開的小角落，先放上自我介紹，之後慢慢補。',t:new Date(now-2*86400e3).toISOString(),likes:2,liked:false}
     ],
     cover:null,avatar:null
@@ -344,7 +356,10 @@ function sanitize(o){
     posts:(Array.isArray(d.posts)?d.posts:[]).slice(0,200).map(function(p){
       p=p||{};
       var im=Array.isArray(p.imgs)?p.imgs.slice(0,4).map(imgOk).filter(Boolean):[];
-      return {id:uid(),text:str(p.text,280),imgs:im,t:validDate(p.t),likes:Math.max(0,Math.min(9999,Number(p.likes)||0)),liked:!!p.liked};
+      var cm=(Array.isArray(p.comments)?p.comments:[]).slice(0,20).map(function(c){
+        c=c||{};return {id:uid(),name:str(c.name,30),text:str(c.text,280),avatar:imgOk(c.avatar)};
+      });
+      return {id:uid(),text:str(p.text,280),imgs:im,comments:cm,t:validDate(p.t),likes:Math.max(0,Math.min(9999,Number(p.likes)||0)),liked:!!p.liked};
     }).filter(function(p){return p.text||p.imgs.length}),
     cover:imgOk(d.cover),avatar:imgOk(d.avatar)
   };
@@ -509,6 +524,54 @@ function setLike(btn,p){
   btn.setAttribute('aria-pressed',String(p.liked));
   btn.setAttribute('aria-label','讚，目前 '+p.likes);
 }
+function editable(cls,text,ph,single,onInput){
+  var e=el('div','ed '+cls);e.dataset.ph=ph;e.textContent=text;
+  e.contentEditable=plainOK?'plaintext-only':'true';e.spellcheck=false;
+  e.addEventListener('input',function(){if(!e.textContent)e.replaceChildren();onInput(readText(e))});
+  e.addEventListener('keydown',function(ev){if(single&&ev.key==='Enter')ev.preventDefault()});
+  e.addEventListener('paste',function(ev){
+    ev.preventDefault();
+    var t=(ev.clipboardData||window.clipboardData).getData('text/plain');
+    if(single)t=t.replace(/\s*\n\s*/g,' ');
+    document.execCommand('insertText',false,t);
+  });
+  return e;
+}
+var cmtFile=$('#cmtFile'),cmtTarget=null;
+function paintCmtAvatar(btn,c){
+  if(c.avatar){btn.style.backgroundImage='url("'+c.avatar+'")';btn.textContent=''}
+  else{btn.style.backgroundImage='';btn.textContent=Array.from(c.name.replace(/^[@＠\s]+/,''))[0]||'?'}
+}
+cmtFile.addEventListener('change',function(){
+  var f=cmtFile.files[0];cmtFile.value='';
+  var tg=cmtTarget;cmtTarget=null;
+  if(!f||!tg)return;
+  readImage(f,{w:192,square:true,q:.9}).then(function(d){
+    tg.c.avatar=d;paintCmtAvatar(tg.btn,tg.c);save();setStatus('留言頭像已更新');
+  }).catch(function(){setStatus('無法讀取這張圖片，請改用 JPG、PNG 或 WebP。')});
+});
+function renderCmts(p,box){
+  box.replaceChildren();
+  (p.comments||[]).forEach(function(c){
+    var row=el('div','cmt');
+    var av=el('button','cmt-av');av.type='button';av.setAttribute('aria-label','更換留言者頭像');av.title='更換頭貼';
+    paintCmtAvatar(av,c);
+    av.addEventListener('click',function(){cmtTarget={c:c,btn:av};cmtFile.click()});
+    var body=el('div','cmt-body'),head=el('div','cmt-head');
+    var nm=editable('cmt-name',c.name,'@帳號',true,function(v){
+      c.name=v.slice(0,30);if(!c.avatar)paintCmtAvatar(av,c);save();
+    });
+    var del=el('button','act cmt-del noexport','×');del.type='button';del.setAttribute('aria-label','刪除這則留言');
+    del.addEventListener('click',function(){
+      p.comments=p.comments.filter(function(x){return x!==c});renderCmts(p,box);save();
+    });
+    head.append(nm,del);
+    var tx=editable('cmt-text',c.text,'寫下留言…',false,function(v){c.text=v.slice(0,280);save()});
+    body.append(head,tx);
+    row.append(el('span','cmt-l','└'),av,body);
+    box.append(row);
+  });
+}
 function postEl(p){
   var art=el('article','post');
   var mini=el('div','mini-av');mini.append(el('span','ini'));paintAvatar(mini);
@@ -531,11 +594,22 @@ function postEl(p){
   twoStep(del,'再按一次刪除',function(){
     state.posts=state.posts.filter(function(x){return x.id!==p.id});renderPosts();save();
   });
-  acts.append(like,del);
+  var cbox=el('div','cmts');
+  var addC=el('button','act noexport','＋ 留言');addC.type='button';
+  addC.addEventListener('click',function(){
+    if(!p.comments)p.comments=[];
+    if(p.comments.length>=20){setStatus('每則貼文最多 20 則留言。');return}
+    p.comments.push({id:uid(),name:'@guest',text:'',avatar:null});
+    renderCmts(p,cbox);save();
+    var t=cbox.querySelector('.cmt:last-child .cmt-text');if(t)t.focus();
+  });
+  acts.append(like,addC,del);
+  renderCmts(p,cbox);
   body.append(meta);
   if(p.text)body.append(txt);
   if(gal)body.append(gal);
-  body.append(acts);
+  body.append(acts,cbox);
+  art.dataset.id=p.id;
   art.append(mini,body);
   return art;
 }
