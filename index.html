@@ -1,0 +1,693 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>自介個人頁</title>
+<meta name="description" content="社群風格的個人自介頁：封面與頭貼、About me、自由填寫格子、可附照片的貼文，並可匯出成圖片。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%238b45e8'/%3E%3Ccircle cx='16' cy='12' r='5' fill='white'/%3E%3Cpath d='M6 27c1-6 5-9 10-9s9 3 10 9z' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC&display=swap">
+<style>
+/* Layout concept: a social-media profile card. Cover on top, avatar overlapping its lower-left corner, About me beside it,
+   an accent divider, then a narrow column of two free boxes (small, large) next to a feed with a composer.
+   One light look by design (a card on a soft lilac page); the card itself can switch to dark. */
+:root{
+  color-scheme:light;
+  --page:#ebe9f0;
+  --ui:#ffffff;
+  --ui-line:#d9d6e0;
+  --ui-text:#1d1b24;
+  --ui-muted:#6d6a78;
+  --accent:#8b45e8;
+  --accent-soft:rgba(139,69,232,.12);
+  --on-accent:#ffffff;
+  --accent-text:#6a2fc4;
+  --cover-a:#c79cf3;
+  --cover-b:#6a2fc4;
+  --c-bg:#ffffff;
+  --c-text:#1d1b24;
+  --c-muted:#6d6a78;
+  --c-line:#d9d6e0;
+  --c-soft:#f6f4fa;
+  --font:'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;
+  --hw:600;
+  --av:112px;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--page)}
+body{
+  background:var(--page);color:var(--ui-text);font-family:'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;font-size:15px;line-height:1.6;
+  padding-block:20px 36px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+button,select,input{font:inherit;color:inherit}
+.page{max-width:1000px;margin:0 auto;display:grid;gap:14px;min-width:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ---------- toolbar ---------- */
+.tools{display:flex;flex-wrap:wrap;gap:10px 24px;padding:12px 14px;background:var(--ui);border:1px solid var(--ui-line);border-radius:14px}
+.tgroup{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-width:0}
+.tlabel{font-size:12.5px;color:var(--ui-muted);margin-right:2px}
+.tbtn{background:var(--ui);border:1px solid var(--ui-line);border-radius:999px;padding:2px 13px;font-size:13px;line-height:1.7;cursor:pointer}
+.tbtn:hover:not(:disabled){background:var(--c-soft)}
+.tbtn:disabled{opacity:.45;cursor:not-allowed}
+.tbtn[aria-pressed="true"]{background:var(--ui-text);border-color:var(--ui-text);color:#fff}
+.tbtn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.tbtn.primary:hover:not(:disabled){filter:brightness(1.08);background:var(--accent)}
+.tselect{background:var(--ui);border:1px solid var(--ui-line);border-radius:999px;padding:2px 10px;font-size:13px;max-width:100%}
+.chk{display:inline-flex;align-items:center;gap:5px;font-size:13px;cursor:pointer}
+.swatches{display:inline-flex;align-items:center;gap:7px}
+.sw{width:22px;height:22px;border-radius:50%;border:1px solid rgba(0,0,0,.15);padding:0;cursor:pointer}
+.sw[aria-pressed="true"]{box-shadow:0 0 0 2px var(--ui),0 0 0 4px var(--ui-text)}
+.pick{width:26px;height:26px;padding:0;border:1px solid var(--ui-line);border-radius:50%;background:none;cursor:pointer;overflow:hidden}
+.pick::-webkit-color-swatch-wrapper{padding:0}
+.pick::-webkit-color-swatch{border:0;border-radius:50%}
+.pick::-moz-color-swatch{border:0;border-radius:50%}
+.tstatus{font-size:12.5px;color:var(--ui-muted);min-height:1.6em;display:inline-flex;align-items:center}
+
+/* ---------- card ---------- */
+.card{background:var(--c-bg);color:var(--c-text);font-family:var(--font);border:1px solid var(--c-line);border-radius:20px;overflow:hidden;min-width:0}
+.card[data-mode="dark"]{--c-bg:#1b1a22;--c-text:#efedf5;--c-muted:#a5a1b4;--c-line:#363343;--c-soft:#24222d;color-scheme:dark}
+
+.cover{position:relative;aspect-ratio:3/1;min-height:140px;max-width:100%;background-color:var(--cover-b);background-image:linear-gradient(135deg,var(--cover-a),var(--cover-b));background-size:cover;background-position:center}
+.cover-hint{position:absolute;left:16px;right:140px;bottom:14px;font-size:13px;color:var(--on-accent);opacity:.92}
+.photo-btn{position:absolute;right:12px;top:12px;display:inline-flex;align-items:center;gap:6px;background:rgba(20,18,28,.62);color:#fff;border:0;border-radius:999px;padding:4px 13px;font-size:13px;cursor:pointer}
+.photo-btn:hover{background:rgba(20,18,28,.78)}
+
+.head{display:flex;gap:18px;padding:0 24px 20px;align-items:flex-start}
+.av{position:relative;flex:none;width:var(--av);height:var(--av);margin-top:calc(var(--av) / -2);border-radius:50%;border:4px solid var(--c-bg);background-color:var(--accent);background-size:cover;background-position:center;color:var(--on-accent);display:grid;place-items:center}
+.av .ini{font-size:calc(var(--av) * .42);font-weight:var(--hw);line-height:1}
+.av-btn{position:absolute;right:-6px;bottom:-4px;width:32px;height:32px;border-radius:50%;border:1px solid var(--c-line);background:var(--c-bg);color:var(--c-text);display:grid;place-items:center;cursor:pointer;padding:0}
+.about{flex:1 1 0;min-width:0;padding-top:14px;display:grid;gap:2px;align-content:start}
+.eyebrow{font-size:12.5px;letter-spacing:.1em;color:var(--accent-text);font-weight:var(--hw)}
+.name{margin:0;font-size:clamp(22px,5vw,28px);line-height:1.3;font-weight:var(--hw)}
+.handle{font-size:14px;color:var(--c-muted)}
+.bio{margin:6px 0 0;font-size:15px;line-height:1.75;max-width:62ch}
+.rule{height:3px;background:var(--accent);margin:0 24px;border-radius:2px}
+
+.ed{outline:none;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:6px;cursor:text;margin:-2px -4px;padding:2px 4px;transition:background-color .12s}
+.ed:hover{background:var(--accent-soft)}
+.ed:focus{background:var(--accent-soft);box-shadow:0 0 0 2px var(--accent)}
+.ed:empty::before{content:attr(data-ph);color:var(--c-muted);opacity:.75}
+
+.main{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:20px;padding:22px 24px 26px;align-items:start}
+.side{display:grid;gap:14px;min-width:0}
+.box{border:1px solid var(--c-line);background:var(--c-soft);border-radius:14px;padding:14px 16px;display:grid;gap:8px;align-content:start;min-width:0}
+.box.small{min-height:112px}
+.box.large{min-height:280px}
+.box-title{font-size:13px;color:var(--c-muted);font-weight:var(--hw);letter-spacing:.06em}
+.box-body{font-size:15px;line-height:1.75;min-height:3.5em}
+
+.feed{min-width:0}
+.composer{border:1px solid var(--c-line);border-radius:14px;padding:12px 14px;display:grid;gap:8px;background:var(--c-bg)}
+.composer:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.composer textarea{width:100%;resize:none;border:0;outline:0;background:transparent;color:var(--c-text);font:inherit;font-size:15px;line-height:1.65;min-height:3.4em}
+.composer textarea::placeholder{color:var(--c-muted)}
+.c-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.c-count{font-size:12.5px;color:var(--c-muted);font-variant-numeric:tabular-nums}
+.cbtn{background:var(--accent);color:var(--on-accent);border:1px solid var(--accent);border-radius:999px;padding:3px 20px;font-size:14px;cursor:pointer}
+.cbtn:hover:not(:disabled){filter:brightness(1.08)}
+.cbtn:disabled{opacity:.4;cursor:not-allowed}
+.c-left{display:flex;align-items:center;gap:12px;min-width:0;flex-wrap:wrap}
+.gbtn{background:transparent;border:1px solid var(--c-line);color:var(--c-text);border-radius:999px;padding:3px 14px;font-size:14px;cursor:pointer}
+.gbtn:hover:not(:disabled){background:var(--c-soft)}
+.gbtn:disabled{opacity:.4;cursor:not-allowed}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px}
+.thumb{position:relative;width:72px;height:72px;border-radius:10px;background:var(--c-soft) center/cover;border:1px solid var(--c-line)}
+.thumb button{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:1px solid var(--c-line);background:var(--c-bg);color:var(--c-text);font-size:14px;line-height:1;padding:0;cursor:pointer}
+.p-imgs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
+.p-imgs.n1{grid-template-columns:minmax(0,1fr)}
+.p-img{aspect-ratio:4/3;border-radius:12px;border:1px solid var(--c-line);background:var(--c-soft) center/cover}
+.p-imgs.n1 .p-img{aspect-ratio:16/10}
+.p-imgs.n3 .p-img:first-child{grid-column:1 / -1;aspect-ratio:16/9}
+
+#posts{margin-top:6px}
+.post{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;padding:16px 2px 14px;border-bottom:1px solid var(--c-line)}
+.post:last-child{border-bottom:0}
+.mini-av{width:40px;height:40px;border-radius:50%;background:var(--accent) center/cover;color:var(--on-accent);display:grid;place-items:center;font-size:16px;font-weight:var(--hw)}
+.p-body{min-width:0}
+.p-meta{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;font-size:14px}
+.p-name{font-weight:var(--hw)}
+.p-handle,.p-time{font-size:13px;color:var(--c-muted)}
+.p-text{margin:4px 0 0;font-size:15px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.p-actions{display:flex;gap:16px;margin-top:6px}
+.act{background:none;border:0;padding:2px 0;color:var(--c-muted);font-size:13px;cursor:pointer}
+.act:hover{color:var(--c-text)}
+.act.on{color:var(--accent-text)}
+.empty{color:var(--c-muted);font-size:14px;padding:18px 2px;margin:0}
+
+/* export state: hide editing aids */
+.exporting .noexport{display:none!important}
+.exporting.hide-composer .composer{display:none!important}
+.exporting .ed{background:none!important;box-shadow:none!important}
+.exporting .ed:empty::before{content:""}
+/* Export always uses the wide desktop layout, whatever the screen the page is open on. */
+.exporting{--av:112px;width:1000px;max-width:none}
+.exporting .cover{aspect-ratio:3/1}
+.exporting .head{padding:0 24px 20px;gap:18px}
+.exporting .rule{margin:0 24px}
+.exporting .main{grid-template-columns:minmax(0,300px) minmax(0,1fr);padding:22px 24px 26px}
+.exporting .name{font-size:28px}
+
+/* ---------- fallback sheet ---------- */
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(20,18,28,.55);display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.sheet-panel{background:var(--ui);color:var(--ui-text);border-radius:16px;max-width:560px;width:100%;max-height:100%;overflow:auto;padding:16px;display:grid;gap:12px;min-width:0}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.sheet-head h2{margin:0;font-size:16px}
+.sheet img{max-width:100%;height:auto;border-radius:10px;border:1px solid var(--ui-line)}
+.sheet textarea{width:100%;min-height:160px;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--ui-line);border-radius:10px;padding:8px;background:var(--c-soft);color:var(--ui-text)}
+.sheet p{margin:0;font-size:14px;color:var(--ui-muted)}
+
+@media (max-width:760px){
+  :root{--av:88px}
+  .cover{aspect-ratio:2.4/1}
+  .head{padding:0 16px 16px;gap:14px}
+  .rule{margin:0 16px}
+  .main{grid-template-columns:minmax(0,1fr);padding:16px 16px 20px}
+  .cover-hint{right:16px;bottom:10px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<style>body{margin:0}</style>
+</head>
+<body>
+<div class="page" lang="zh-Hant">
+
+  <div class="tools" role="toolbar" aria-label="外觀與檔案">
+    <div class="tgroup">
+      <span class="tlabel">主題色</span>
+      <span class="swatches" id="swatches"></span>
+      <input class="pick" type="color" id="accentPick" aria-label="自訂主題色" title="自訂主題色">
+    </div>
+    <div class="tgroup">
+      <label class="tlabel" for="fontSel">字體</label>
+      <select class="tselect" id="fontSel"></select>
+    </div>
+    <div class="tgroup">
+      <span class="tlabel">卡片</span>
+      <button class="tbtn" type="button" id="modeLight" aria-pressed="true">淺色</button>
+      <button class="tbtn" type="button" id="modeDark" aria-pressed="false">深色</button>
+    </div>
+    <div class="tgroup">
+      <button class="tbtn primary" type="button" id="exportBtn">匯出圖片</button>
+      <label class="chk"><input type="checkbox" id="expComposer"> 圖片含發文窗口</label>
+      <button class="tbtn" type="button" id="openBtn">開啟專案檔</button>
+      <button class="tbtn" type="button" id="resetBtn">重設為範例</button>
+      <span class="tstatus" id="status" role="status"></span>
+    </div>
+  </div>
+
+  <article class="card" id="card" data-mode="light">
+    <div class="cover" id="cover" role="img" aria-label="封面照片">
+      <button class="photo-btn noexport" type="button" id="coverBtn">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        更換封面
+      </button>
+      <span class="cover-hint noexport" id="coverHint">還沒有封面照片，按右上角的按鈕放一張。</span>
+    </div>
+
+    <div class="head">
+      <div class="av" id="av" role="img" aria-label="頭貼">
+        <span class="ini"></span>
+        <button class="av-btn noexport" type="button" id="avBtn" aria-label="更換頭貼" title="更換頭貼">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        </button>
+      </div>
+      <div class="about">
+        <div class="eyebrow">About me</div>
+        <h1 class="name ed" id="name" data-ph="你的名字"></h1>
+        <div class="handle ed" id="handle" data-ph="@帳號"></div>
+        <p class="bio ed" id="bio" data-ph="寫幾句自我介紹…"></p>
+      </div>
+    </div>
+
+    <div class="rule"></div>
+
+    <div class="main">
+      <aside class="side">
+        <section class="box small" aria-label="自由格子一">
+          <div class="box-title ed" id="t0" data-ph="標題"></div>
+          <div class="box-body ed" id="b0" data-ph="想寫什麼都可以…"></div>
+        </section>
+        <section class="box large" aria-label="自由格子二">
+          <div class="box-title ed" id="t1" data-ph="標題"></div>
+          <div class="box-body ed" id="b1" data-ph="想寫什麼都可以…"></div>
+        </section>
+      </aside>
+
+      <section class="feed" aria-label="貼文">
+        <form class="composer" id="composer">
+          <textarea id="postText" rows="3" maxlength="280" placeholder="有什麼想說的？" aria-label="發文內容"></textarea>
+          <div class="thumbs" id="thumbs" hidden></div>
+          <div class="c-row">
+            <div class="c-left">
+              <button class="gbtn" type="button" id="addPhoto">加入照片 0/4</button>
+              <span class="c-count" id="cnt">0 / 280</span>
+            </div>
+            <button class="cbtn" type="submit" id="postBtn" disabled>發佈</button>
+          </div>
+        </form>
+        <div id="posts"></div>
+      </section>
+    </div>
+  </article>
+
+  <input type="file" id="coverFile" accept="image/*" hidden>
+  <input type="file" id="avFile" accept="image/*" hidden>
+  <input type="file" id="projFile" accept=".json,application/json" hidden>
+  <input type="file" id="postFile" accept="image/*" multiple hidden>
+</div>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head">
+      <h2 id="sheetTitle"></h2>
+      <button class="tbtn" type="button" id="sheetClose">關閉</button>
+    </div>
+    <div id="sheetBody"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+(function(){
+'use strict';
+var KEY='profile-card-v1';
+var $=function(s){return document.querySelector(s)};
+
+var FONTS={
+  sans:{label:'黑體 Noto Sans',stack:"'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif",hw:600},
+  serif:{label:'明體 Noto Serif',stack:"'Noto Serif TC','Songti TC','PMingLiU',serif",hw:600},
+  huninn:{label:'粉圓體 Huninn',stack:"'Huninn','Noto Sans TC','PingFang TC',system-ui,sans-serif",hw:400},
+  wenkai:{label:'楷體 霞鶩文楷',stack:"'LXGW WenKai TC','Kaiti TC','DFKai-SB',serif",hw:400},
+  goround:{label:'圓體 芫荽',stack:"'Chiron GoRound TC','Noto Sans TC','PingFang TC',system-ui,sans-serif",hw:400}
+};
+var SWATCHES=['#8b45e8','#2f6fe4','#0e9f8e','#e0457b','#e8742a','#3c3a47'];
+
+/* ---------- helpers ---------- */
+function uid(){return Math.random().toString(36).slice(2,9)}
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function hex2rgb(h){return [1,3,5].map(function(i){return parseInt(h.slice(i,i+2),16)})}
+function rgb2hex(a){return '#'+a.map(function(v){return Math.round(v).toString(16).padStart(2,'0')}).join('')}
+function mix(a,b,t){var A=hex2rgb(a),B=hex2rgb(b);return rgb2hex(A.map(function(v,i){return v*(1-t)+B[i]*t}))}
+function lum(h){var c=hex2rgb(h).map(function(v){v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*c[0]+.7152*c[1]+.0722*c[2]}
+function str(v,n){return typeof v==='string'?v.slice(0,n):''}
+function validDate(v){var d=new Date(v);return isNaN(d)?new Date().toISOString():d.toISOString()}
+function imgOk(v){return (typeof v==='string'&&v.length<8e6&&/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(v))?v:null}
+function fmtTime(iso){
+  var d=new Date(iso);if(isNaN(d))return '';
+  var otherYear=d.getFullYear()!==new Date().getFullYear();
+  return new Intl.DateTimeFormat('zh-TW',{year:otherYear?'numeric':undefined,month:'long',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(d);
+}
+
+/* ---------- state ---------- */
+function defaults(){
+  var now=Date.now();
+  return {
+    accent:'#8b45e8',font:'sans',mode:'light',exportComposer:false,
+    name:'林小禾',handle:'@xiaohe',
+    bio:'白天做網頁設計，下班後手沖咖啡、翻舊書、騎車去海邊。這裡放我的近況和一些碎碎念。',
+    boxes:[
+      {title:'最近在忙',body:'・整理攝影作品集\n・練習拉花，還在漏奶\n・把書架上的舊書讀完'},
+      {title:'關於我',body:'喜歡的事\n手沖咖啡、二手書店、公路車\n\n正在學\n底片攝影、日文 N3\n\n想對你說\n歡迎留言聊聊，也可以推薦我好看的書。'}
+    ],
+    posts:[
+      {id:uid(),text:'今天把封面換成上週在海邊拍的照片，光線比預期好很多。',t:new Date(now-2*3600e3).toISOString(),likes:4,liked:false},
+      {id:uid(),text:'新開的小角落，先放上自我介紹，之後慢慢補。',t:new Date(now-2*86400e3).toISOString(),likes:2,liked:false}
+    ],
+    cover:null,avatar:null
+  };
+}
+function sanitize(o){
+  var d=o&&o.app==='profile-card'&&o.data;
+  if(!d||typeof d!=='object')throw new Error('bad');
+  var base=defaults(),bx=Array.isArray(d.boxes)?d.boxes:[];
+  return {
+    accent:/^#[0-9a-f]{6}$/i.test(d.accent)?String(d.accent).toLowerCase():base.accent,
+    font:(typeof d.font==='string'&&Object.prototype.hasOwnProperty.call(FONTS,d.font))?d.font:'sans',
+    mode:d.mode==='dark'?'dark':'light',
+    exportComposer:!!d.exportComposer,
+    name:str(d.name,40),handle:str(d.handle,40),bio:str(d.bio,600),
+    boxes:[0,1].map(function(i){var b=bx[i]||{};return {title:str(b.title,30),body:str(b.body,2000)}}),
+    posts:(Array.isArray(d.posts)?d.posts:[]).slice(0,200).map(function(p){
+      p=p||{};
+      var im=Array.isArray(p.imgs)?p.imgs.slice(0,4).map(imgOk).filter(Boolean):[];
+      return {id:uid(),text:str(p.text,280),imgs:im,t:validDate(p.t),likes:Math.max(0,Math.min(9999,Number(p.likes)||0)),liked:!!p.liked};
+    }).filter(function(p){return p.text||p.imgs.length}),
+    cover:imgOk(d.cover),avatar:imgOk(d.avatar)
+  };
+}
+function load(){
+  try{var raw=localStorage.getItem(KEY);if(raw)return sanitize(JSON.parse(raw))}catch(e){}
+  return null;
+}
+var saved=load();
+var state=saved||defaults();
+var warned=false,saveTimer=0;
+function save(){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(function(){
+    try{localStorage.setItem(KEY,JSON.stringify({app:'profile-card',version:1,data:state}))}
+    catch(e){if(!warned){warned=true;setStatus('瀏覽器空間不足，這次的變更沒有自動保存。請減少照片，或先匯出圖片留存。')}}
+  },350);
+}
+
+/* ---------- elements ---------- */
+var card=$('#card'),cover=$('#cover'),hint=$('#coverHint'),av=$('#av');
+var swWrap=$('#swatches'),pick=$('#accentPick'),fontSel=$('#fontSel'),statusEl=$('#status');
+var statusTimer=0;
+function setStatus(msg){
+  statusEl.textContent=msg;clearTimeout(statusTimer);
+  if(msg)statusTimer=setTimeout(function(){statusEl.textContent=''},7000);
+}
+
+/* ---------- look ---------- */
+function applyLook(){
+  var root=document.documentElement,a=state.accent,dark=state.mode==='dark',f=FONTS[state.font];
+  root.style.setProperty('--accent',a);
+  root.style.setProperty('--accent-soft','rgba('+hex2rgb(a).join(',')+','+(dark?.22:.12)+')');
+  root.style.setProperty('--on-accent',lum(a)>.55?'#1d1b24':'#ffffff');
+  card.style.setProperty('--accent-text',mix(a,dark?'#efedf5':'#1d1b24',dark?.4:.3));
+  card.style.setProperty('--cover-a',mix(a,'#ffffff',.38));
+  card.style.setProperty('--cover-b',mix(a,'#1d1b24',.22));
+  card.style.setProperty('--font',f.stack);
+  card.style.setProperty('--hw',f.hw);
+  card.setAttribute('data-mode',state.mode);
+  swWrap.querySelectorAll('.sw').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.c===state.accent))});
+  pick.value=state.accent;
+  fontSel.value=state.font;
+  $('#modeLight').setAttribute('aria-pressed',String(!dark));
+  $('#modeDark').setAttribute('aria-pressed',String(dark));
+  $('#expComposer').checked=state.exportComposer;
+}
+
+SWATCHES.forEach(function(c){
+  var b=el('button','sw');b.type='button';b.dataset.c=c;b.style.background=c;
+  b.setAttribute('aria-label','主題色 '+c);b.setAttribute('aria-pressed','false');
+  b.addEventListener('click',function(){state.accent=c;applyLook();save()});
+  swWrap.append(b);
+});
+pick.addEventListener('input',function(){state.accent=pick.value.toLowerCase();applyLook();save()});
+Object.keys(FONTS).forEach(function(k){var o=el('option',null,FONTS[k].label);o.value=k;fontSel.append(o)});
+fontSel.addEventListener('change',function(){state.font=fontSel.value;applyLook();save()});
+$('#modeLight').addEventListener('click',function(){state.mode='light';applyLook();save()});
+$('#modeDark').addEventListener('click',function(){state.mode='dark';applyLook();save()});
+$('#expComposer').addEventListener('change',function(e){state.exportComposer=e.target.checked;save()});
+
+/* ---------- identity (avatar, cover, names) ---------- */
+function displayName(){return state.name||'未命名'}
+function paintAvatar(e){
+  var i=e.querySelector('.ini');
+  if(state.avatar){e.style.backgroundImage='url("'+state.avatar+'")';if(i)i.textContent=''}
+  else{e.style.backgroundImage='';if(i)i.textContent=Array.from(state.name.trim())[0]||'?'}
+}
+function paintCover(){
+  cover.style.backgroundImage=state.cover?'url("'+state.cover+'")':'';
+  hint.hidden=!!state.cover;
+}
+function syncIdentity(){
+  paintAvatar(av);
+  document.querySelectorAll('.mini-av').forEach(paintAvatar);
+  document.querySelectorAll('.p-name').forEach(function(n){n.textContent=displayName()});
+  document.querySelectorAll('.p-handle').forEach(function(n){n.textContent=state.handle});
+}
+
+function readImage(file,o){
+  return new Promise(function(res,rej){
+    var url=URL.createObjectURL(file),img=new Image();
+    img.onload=function(){
+      try{
+        var sw=img.naturalWidth,sh=img.naturalHeight,sx=0,sy=0,dw,dh;
+        if(o.square){var s=Math.min(sw,sh);sx=(sw-s)/2;sy=(sh-s)/2;sw=sh=s;dw=dh=Math.min(o.w,s)}
+        else{var k=Math.min(1,o.w/sw);dw=Math.round(sw*k);dh=Math.round(sh*k)}
+        var c=document.createElement('canvas');c.width=dw;c.height=dh;
+        var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,dw,dh);
+        x.drawImage(img,sx,sy,sw,sh,0,0,dw,dh);
+        res(c.toDataURL('image/jpeg',o.q));
+      }catch(e){rej(e)}finally{URL.revokeObjectURL(url)}
+    };
+    img.onerror=function(){URL.revokeObjectURL(url);rej(new Error('img'))};
+    img.src=url;
+  });
+}
+var coverFile=$('#coverFile'),avFile=$('#avFile');
+$('#coverBtn').addEventListener('click',function(){coverFile.click()});
+$('#avBtn').addEventListener('click',function(){avFile.click()});
+coverFile.addEventListener('change',function(){
+  var f=coverFile.files[0];coverFile.value='';if(!f)return;
+  readImage(f,{w:2000,q:.9}).then(function(d){state.cover=d;paintCover();save();setStatus('封面已更新')})
+    .catch(function(){setStatus('無法讀取這張圖片，請改用 JPG、PNG 或 WebP。')});
+});
+avFile.addEventListener('change',function(){
+  var f=avFile.files[0];avFile.value='';if(!f)return;
+  readImage(f,{w:512,square:true,q:.92}).then(function(d){state.avatar=d;syncIdentity();save();setStatus('頭貼已更新')})
+    .catch(function(){setStatus('無法讀取這張圖片，請改用 JPG、PNG 或 WebP。')});
+});
+
+/* ---------- editable fields ---------- */
+var plainOK=(function(){var t=document.createElement('div');try{t.contentEditable='plaintext-only'}catch(e){}return t.contentEditable==='plaintext-only'})();
+function readText(e){return e.innerText.replace(/\r/g,'').replace(/\n+$/,'')}
+function wire(sel,single,get,set,identity){
+  var e=$(sel);
+  e.contentEditable=plainOK?'plaintext-only':'true';
+  e.spellcheck=false;
+  e.addEventListener('input',function(){
+    if(!e.textContent)e.replaceChildren();
+    set(readText(e));
+    if(identity)syncIdentity();
+    save();
+  });
+  e.addEventListener('keydown',function(ev){if(single&&ev.key==='Enter')ev.preventDefault()});
+  e.addEventListener('paste',function(ev){
+    ev.preventDefault();
+    var t=(ev.clipboardData||window.clipboardData).getData('text/plain');
+    if(single)t=t.replace(/\s*\n\s*/g,' ');
+    document.execCommand('insertText',false,t);
+  });
+  return function(){e.textContent=get()};
+}
+var paintFields=[
+  wire('#name',true,function(){return state.name},function(v){state.name=v.slice(0,40)},true),
+  wire('#handle',true,function(){return state.handle},function(v){state.handle=v.slice(0,40)},true),
+  wire('#bio',false,function(){return state.bio},function(v){state.bio=v.slice(0,600)},false),
+  wire('#t0',true,function(){return state.boxes[0].title},function(v){state.boxes[0].title=v.slice(0,30)},false),
+  wire('#b0',false,function(){return state.boxes[0].body},function(v){state.boxes[0].body=v.slice(0,2000)},false),
+  wire('#t1',true,function(){return state.boxes[1].title},function(v){state.boxes[1].title=v.slice(0,30)},false),
+  wire('#b1',false,function(){return state.boxes[1].body},function(v){state.boxes[1].body=v.slice(0,2000)},false)
+];
+
+/* ---------- posts ---------- */
+function twoStep(btn,armedText,fn){
+  var orig=btn.textContent,t=0;
+  btn.addEventListener('click',function(){
+    if(btn.dataset.armed){clearTimeout(t);delete btn.dataset.armed;btn.textContent=orig;fn();return}
+    btn.dataset.armed='1';btn.textContent=armedText;
+    t=setTimeout(function(){delete btn.dataset.armed;btn.textContent=orig},3000);
+  });
+}
+function setLike(btn,p){
+  btn.textContent=(p.liked?'♥ ':'♡ ')+p.likes;
+  btn.classList.toggle('on',p.liked);
+  btn.setAttribute('aria-pressed',String(p.liked));
+  btn.setAttribute('aria-label','讚，目前 '+p.likes);
+}
+function postEl(p){
+  var art=el('article','post');
+  var mini=el('div','mini-av');mini.append(el('span','ini'));paintAvatar(mini);
+  var body=el('div','p-body');
+  var meta=el('div','p-meta');
+  meta.append(el('span','p-name',displayName()),el('span','p-handle',state.handle),el('span','p-time',fmtTime(p.t)));
+  var txt=el('p','p-text',p.text);
+  var gal=null;
+  if(p.imgs&&p.imgs.length){
+    gal=el('div','p-imgs n'+p.imgs.length);
+    p.imgs.forEach(function(u,i){
+      var d=el('div','p-img');d.setAttribute('role','img');d.setAttribute('aria-label','貼文照片 '+(i+1));
+      d.style.backgroundImage='url("'+u+'")';gal.append(d);
+    });
+  }
+  var acts=el('div','p-actions');
+  var like=el('button','act');like.type='button';setLike(like,p);
+  like.addEventListener('click',function(){p.liked=!p.liked;p.likes=Math.max(0,p.likes+(p.liked?1:-1));setLike(like,p);save()});
+  var del=el('button','act noexport','刪除');del.type='button';
+  twoStep(del,'再按一次刪除',function(){
+    state.posts=state.posts.filter(function(x){return x.id!==p.id});renderPosts();save();
+  });
+  acts.append(like,del);
+  body.append(meta);
+  if(p.text)body.append(txt);
+  if(gal)body.append(gal);
+  body.append(acts);
+  art.append(mini,body);
+  return art;
+}
+function renderPosts(){
+  var box=$('#posts');box.replaceChildren();
+  if(!state.posts.length){box.append(el('p','empty','還沒有貼文。在上面寫下第一則吧。'));return}
+  state.posts.forEach(function(p){box.append(postEl(p))});
+}
+var ta=$('#postText'),cnt=$('#cnt'),postBtn=$('#postBtn');
+function grow(){ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight,240)+'px'}
+var pending=[],MAX_IMGS=4;
+var thumbs=$('#thumbs'),addPhoto=$('#addPhoto'),postFile=$('#postFile');
+function updateCount(){cnt.textContent=ta.value.length+' / 280';postBtn.disabled=!(ta.value.trim()||pending.length)}
+function renderThumbs(){
+  thumbs.replaceChildren();
+  pending.forEach(function(u,i){
+    var t=el('div','thumb');t.style.backgroundImage='url("'+u+'")';
+    var x=el('button','noexport','×');x.type='button';x.setAttribute('aria-label','移除第 '+(i+1)+' 張照片');
+    x.addEventListener('click',function(){pending.splice(i,1);renderThumbs();updateCount()});
+    t.append(x);thumbs.append(t);
+  });
+  thumbs.hidden=!pending.length;
+  addPhoto.disabled=pending.length>=MAX_IMGS;
+  addPhoto.textContent='加入照片 '+pending.length+'/'+MAX_IMGS;
+}
+addPhoto.addEventListener('click',function(){postFile.click()});
+postFile.addEventListener('change',function(){
+  var files=Array.prototype.slice.call(postFile.files);postFile.value='';
+  var room=MAX_IMGS-pending.length;
+  if(!files.length||room<=0)return;
+  if(files.length>room)setStatus('每則貼文最多 '+MAX_IMGS+' 張，多的沒有加入。');
+  Promise.all(files.slice(0,room).map(function(f){
+    return readImage(f,{w:1400,q:.85}).catch(function(){return null});
+  })).then(function(list){
+    var ok=list.filter(Boolean);
+    if(ok.length<list.length)setStatus('有照片無法讀取，請改用 JPG、PNG 或 WebP。');
+    pending=pending.concat(ok).slice(0,MAX_IMGS);renderThumbs();updateCount();
+  });
+});
+ta.addEventListener('input',function(){grow();updateCount()});
+ta.addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();$('#composer').requestSubmit()}});
+$('#composer').addEventListener('submit',function(e){
+  e.preventDefault();
+  var t=ta.value.trim();if(!t&&!pending.length)return;
+  state.posts.unshift({id:uid(),text:t.slice(0,280),imgs:pending.slice(),t:new Date().toISOString(),likes:0,liked:false});
+  pending=[];ta.value='';grow();renderThumbs();updateCount();renderPosts();save();
+});
+
+/* ---------- download + fallbacks ---------- */
+var dl=null;
+try{
+  if(window.claude&&window.claude.use){
+    window.claude.use('downloads').then(function(m){dl=m||null},function(){dl=null});
+  }
+}catch(e){dl=null}
+
+var sheet=$('#sheet'),sheetUrl=null;
+function openSheet(title,node){
+  $('#sheetTitle').textContent=title;
+  $('#sheetBody').replaceChildren(node);
+  sheet.hidden=false;$('#sheetClose').focus();
+}
+function closeSheet(){
+  sheet.hidden=true;$('#sheetBody').replaceChildren();
+  if(sheetUrl){URL.revokeObjectURL(sheetUrl);sheetUrl=null}
+}
+$('#sheetClose').addEventListener('click',closeSheet);
+sheet.addEventListener('click',function(e){if(e.target===sheet)closeSheet()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!sheet.hidden)closeSheet()});
+
+function showImage(blob){
+  sheetUrl=URL.createObjectURL(blob);
+  var w=el('div');w.style.display='grid';w.style.gap='10px';
+  var img=el('img');img.src=sheetUrl;img.alt='匯出的自介圖片';
+  w.append(el('p',null,'這個環境無法直接存檔。長按圖片（或按右鍵）即可另存。'),img);
+  openSheet('匯出圖片',w);
+}
+function anchorDownload(name,data){
+  var blob=(data instanceof Blob)?data:new Blob([data],{type:'application/json'});
+  var url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=name;document.body.append(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(url)},4000);
+  setStatus('已下載');
+}
+function deliver(name,data,fallback){
+  if(!dl){
+    /* Outside the claude.ai viewer (e.g. GitHub Pages) a normal download link works. */
+    if(!(window.claude&&window.claude.use)){anchorDownload(name,data);return Promise.resolve()}
+    fallback();return Promise.resolve();
+  }
+  return dl.save({filename:name,data:data}).then(function(r){
+    setStatus(r&&r.status==='saved'?'已儲存':'已送出');
+  },function(e){
+    var c=e&&e.code;
+    if(c==='declined')setStatus('已取消儲存');
+    else if(c==='rate_limited')setStatus('請稍等幾秒再試一次');
+    else if(c==='host_unavailable')setStatus('這個環境無法存檔，請改在瀏覽器或電腦開啟');
+    else fallback();
+  });
+}
+
+/* ---------- export image ---------- */
+var exporting=false;
+function exportImage(){
+  if(exporting)return;
+  if(typeof html2canvas!=='function'){setStatus('匯出元件沒有載入，請確認網路後重新整理頁面。');return}
+  exporting=true;setStatus('輸出中…');
+  var sy=window.scrollY;
+  card.classList.add('exporting');
+  card.classList.toggle('hide-composer',!state.exportComposer);
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+  new Promise(function(r){requestAnimationFrame(function(){requestAnimationFrame(r)})})
+    .then(function(){return document.fonts&&document.fonts.ready})
+    .then(function(){
+      /* Render at up to 3x, but keep the canvas under ~16 million pixels so phones can still draw it. */
+      var w=card.offsetWidth,h=card.offsetHeight;
+      var sc=Math.max(1,Math.min(3,Math.sqrt(16e6/(w*h))));
+      return html2canvas(card,{scale:sc,backgroundColor:null,logging:false});
+    })
+    .then(function(canvas){
+      return new Promise(function(r){canvas.toBlob(r,'image/png')});
+    })
+    .then(function(blob){
+      if(!blob)throw new Error('blob');
+      return deliver('自介個人頁.png',blob,function(){showImage(blob)});
+    })
+    .catch(function(){setStatus('輸出失敗，請再試一次。')})
+    .then(function(){exporting=false;card.classList.remove('exporting','hide-composer');window.scrollTo(0,sy)});
+}
+$('#exportBtn').addEventListener('click',exportImage);
+
+/* ---------- project file ---------- */
+var projFile=$('#projFile');
+$('#openBtn').addEventListener('click',function(){projFile.click()});
+projFile.addEventListener('change',function(){
+  var f=projFile.files[0];projFile.value='';if(!f)return;
+  if(f.size>30e6){setStatus('檔案太大，不是有效的專案檔。');return}
+  f.text().then(function(t){
+    state=sanitize(JSON.parse(t));renderAll();save();setStatus('已開啟專案檔');
+  }).catch(function(){setStatus('這不是有效的專案檔。')});
+});
+$('#resetBtn').addEventListener('click',function(){
+  state=defaults();pending=[];ta.value='';grow();
+  renderAll();save();setStatus('已重設為範例內容');
+});
+
+/* ---------- boot ---------- */
+function renderAll(){
+  paintFields.forEach(function(f){f()});
+  applyLook();paintCover();syncIdentity();renderPosts();renderThumbs();updateCount();
+}
+renderAll();
+
+/* First visit with no local save: use profile.json next to this page, if there is one. */
+if(!saved){
+  try{
+    fetch('profile.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error('none');return r.json()})
+      .then(function(o){
+        if(localStorage.getItem(KEY))return;
+        state=sanitize(o);renderAll();
+      }).catch(function(){});
+  }catch(e){}
+}
+})();
+</script>
+</body>
+</html>
