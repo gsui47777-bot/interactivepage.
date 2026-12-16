@@ -197,6 +197,11 @@ button,select,input{font:inherit;color:inherit}
     <div class="tgroup">
       <button class="tbtn primary" type="button" id="exportBtn">匯出圖片</button>
       <label class="chk"><input type="checkbox" id="expComposer"> 圖片含發文窗口</label>
+      <label class="tlabel" for="fmtSel">格式</label>
+      <select class="tselect" id="fmtSel">
+        <option value="jpg">JPG（檔案較小）</option>
+        <option value="png">PNG（無損，檔案較大）</option>
+      </select>
       <button class="tbtn" type="button" id="openBtn">開啟專案檔</button>
       <button class="tbtn" type="button" id="resetBtn">重設為範例</button>
       <span class="tstatus" id="status" role="status"></span>
@@ -310,7 +315,7 @@ function fmtTime(iso){
 function defaults(){
   var now=Date.now();
   return {
-    accent:'#8b45e8',font:'sans',mode:'light',exportComposer:false,
+    accent:'#8b45e8',font:'sans',mode:'light',exportComposer:false,exportFmt:'jpg',
     name:'林小禾',handle:'@xiaohe',
     bio:'白天做網頁設計，下班後手沖咖啡、翻舊書、騎車去海邊。這裡放我的近況和一些碎碎念。',
     boxes:[
@@ -333,6 +338,7 @@ function sanitize(o){
     font:(typeof d.font==='string'&&Object.prototype.hasOwnProperty.call(FONTS,d.font))?d.font:'sans',
     mode:d.mode==='dark'?'dark':'light',
     exportComposer:!!d.exportComposer,
+    exportFmt:d.exportFmt==='png'?'png':'jpg',
     name:str(d.name,40),handle:str(d.handle,40),bio:str(d.bio,600),
     boxes:[0,1].map(function(i){var b=bx[i]||{};return {title:str(b.title,30),body:str(b.body,2000)}}),
     posts:(Array.isArray(d.posts)?d.posts:[]).slice(0,200).map(function(p){
@@ -389,6 +395,7 @@ function applyLook(){
   $('#modeLight').setAttribute('aria-pressed',String(!dark));
   $('#modeDark').setAttribute('aria-pressed',String(dark));
   $('#expComposer').checked=state.exportComposer;
+  $('#fmtSel').value=state.exportFmt;
 }
 
 SWATCHES.forEach(function(c){
@@ -403,6 +410,7 @@ fontSel.addEventListener('change',function(){state.font=fontSel.value;applyLook(
 $('#modeLight').addEventListener('click',function(){state.mode='light';applyLook();save()});
 $('#modeDark').addEventListener('click',function(){state.mode='dark';applyLook();save()});
 $('#expComposer').addEventListener('change',function(e){state.exportComposer=e.target.checked;save()});
+$('#fmtSel').addEventListener('change',function(e){state.exportFmt=e.target.value==='png'?'png':'jpg';save()});
 
 /* ---------- identity (avatar, cover, names) ---------- */
 function displayName(){return state.name||'未命名'}
@@ -636,6 +644,7 @@ function exportImage(){
   if(typeof html2canvas!=='function'){setStatus('匯出元件沒有載入，請確認網路後重新整理頁面。');return}
   exporting=true;setStatus('輸出中…');
   var sy=window.scrollY;
+  var png=state.exportFmt==='png';
   card.classList.add('exporting');
   card.classList.toggle('hide-composer',!state.exportComposer);
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
@@ -645,14 +654,16 @@ function exportImage(){
       /* Render at up to 3x, but keep the canvas under ~16 million pixels so phones can still draw it. */
       var w=card.offsetWidth,h=card.offsetHeight;
       var sc=Math.max(1,Math.min(3,Math.sqrt(16e6/(w*h))));
-      return html2canvas(card,{scale:sc,backgroundColor:null,logging:false});
+      /* JPG has no transparency, so the rounded corners are filled with the card colour. */
+      var fill=png?null:(state.mode==='dark'?'#1b1a22':'#ffffff');
+      return html2canvas(card,{scale:sc,backgroundColor:fill,logging:false});
     })
     .then(function(canvas){
-      return new Promise(function(r){canvas.toBlob(r,'image/png')});
+      return new Promise(function(r){canvas.toBlob(r,png?'image/png':'image/jpeg',.92)});
     })
     .then(function(blob){
       if(!blob)throw new Error('blob');
-      return deliver('自介個人頁.png',blob,function(){showImage(blob)});
+      return deliver(png?'自介個人頁.png':'自介個人頁.jpg',blob,function(){showImage(blob)});
     })
     .catch(function(){setStatus('輸出失敗，請再試一次。')})
     .then(function(){exporting=false;card.classList.remove('exporting','hide-composer');window.scrollTo(0,sy)});
