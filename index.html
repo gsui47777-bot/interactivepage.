@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>自介個人頁</title>
-<meta name="description" content="社群風格的個人自介頁：封面與頭貼、About me、自由填寫格子與徽章牆、可附照片與留言的貼文，並可匯出成圖片。">
+<meta name="description" content="社群風格的個人自介頁：封面與頭貼、About me、自由填寫格子與徽章牆、可附照片與留言回覆的貼文，並可匯出成圖片。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%238b45e8'/%3E%3Ccircle cx='16' cy='12' r='5' fill='white'/%3E%3Cpath d='M6 27c1-6 5-9 10-9s9 3 10 9z' fill='white'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600&display=swap">
@@ -166,9 +166,22 @@ button,select,input{font:inherit;color:inherit}
 .cmt-av:hover{outline:2px solid var(--accent);outline-offset:1px}
 .cmt-body{min-width:0;display:grid;gap:1px}
 .cmt-head{display:flex;align-items:baseline;gap:8px;min-width:0}
-.cmt-name{font-size:13.5px;font-weight:var(--hw);min-width:3em}
-.cmt-del{margin-left:auto}
-.cmt-text{font-size:14px;line-height:1.65;min-height:1.65em}
+.cmt-name{font-size:calc(13.5px - 2pt);font-weight:var(--hw);min-width:3em}
+.cmt-actions{margin-left:auto;display:flex;gap:10px;flex:none}
+.cmt-actions .act{font-size:calc(13px - 2pt)}
+.cmt-to{font-size:calc(12.5px - 2pt);color:var(--c-muted);white-space:nowrap}
+.cmt-av.me{cursor:default}
+.cmt-av.me:hover{outline:none}
+.thread{display:grid;gap:8px}
+.replies{display:grid;gap:8px;margin-left:22px;min-width:0}
+.cform{display:grid;gap:8px;border:1px solid var(--c-line);border-radius:12px;padding:10px 12px;background:var(--c-soft);min-width:0}
+.cform-h{font-size:12.5px;color:var(--c-muted);font-weight:var(--hw)}
+.cform-l{font-size:13px;color:var(--c-muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cform select{max-width:100%;border:1px solid var(--c-line);border-radius:999px;background:var(--c-bg);color:var(--c-text);font:inherit;font-size:13px;padding:2px 10px}
+.cform textarea{width:100%;resize:none;border:1px solid var(--c-line);border-radius:8px;background:var(--c-bg);color:var(--c-text);font:inherit;font-size:14px;line-height:1.6;padding:6px 8px;min-height:3.4em}
+.cform textarea:focus{outline:2px solid var(--accent);outline-offset:0}
+.cform-btns{display:flex;justify-content:flex-end;gap:8px}
+.cmt-text{font-size:calc(14px - 2pt);line-height:1.65;min-height:1.65em}
 .act{background:none;border:0;padding:2px 0;color:var(--c-muted);font-size:13px;cursor:pointer}
 .act:hover{color:var(--c-text)}
 .act.on{color:var(--accent-text)}
@@ -413,6 +426,12 @@ function defaults(){
   bd[0]=sampleBadge('咖','#e8742a','#b8430f','咖啡控');
   bd[1]=sampleBadge('攝','#2f6fe4','#1a3f99','底片');
   bd[2]=sampleBadge('騎','#0e9f8e','#07645a','公路車');
+  var pMika=uid(),cM1=uid();
+  var smpPeople=[{id:pMika,name:'@mika',avatar:null}];
+  var smpComments=[
+    {id:cM1,who:pMika,text:'這張海邊的照片好美，是哪一個海灘？',parent:null,to:null},
+    {id:uid(),who:'me',text:'是福隆！下次一起去。',parent:cM1,to:pMika}
+  ];
   return {
     accent:'#8b45e8',font:'sans',mode:'light',exportComposer:false,exportFmt:'jpg',exportScope:'all',exportBadges:false,
     name:'林小禾',handle:'@xiaohe',
@@ -423,7 +442,7 @@ function defaults(){
     ],
     badgeTitle:'徽章牆',badges:bd,
     posts:[
-      {id:uid(),text:'今天把封面換成上週在海邊拍的照片，光線比預期好很多。',t:new Date(now-2*3600e3).toISOString(),likes:4,liked:false,comments:[{id:uid(),name:'@mika',text:'這張海邊的照片好美，是哪一個海灘？',avatar:null}]},
+      {id:uid(),text:'今天把封面換成上週在海邊拍的照片，光線比預期好很多。',t:new Date(now-2*3600e3).toISOString(),likes:4,liked:false,people:smpPeople,comments:smpComments},
       {id:uid(),text:'新開的小角落，先放上自我介紹，之後慢慢補。',t:new Date(now-2*86400e3).toISOString(),likes:2,liked:false}
     ],
     cover:null,avatar:null
@@ -452,10 +471,36 @@ function sanitize(o){
     posts:(Array.isArray(d.posts)?d.posts:[]).slice(0,200).map(function(p){
       p=p||{};
       var im=Array.isArray(p.imgs)?p.imgs.slice(0,4).map(imgOk).filter(Boolean):[];
-      var cm=(Array.isArray(p.comments)?p.comments:[]).slice(0,20).map(function(c){
-        c=c||{};return {id:uid(),name:str(c.name,30),text:str(c.text,280),avatar:imgOk(c.avatar)};
+      /* commenters of this post (the owner is the fixed id 'me'); older saves kept name/avatar on each comment */
+      var pm={},people=[];
+      (Array.isArray(p.people)?p.people:[]).slice(0,8).forEach(function(q){
+        q=q||{};var nid=uid();pm[String(q.id)]=nid;people.push({id:nid,name:str(q.name,30),avatar:imgOk(q.avatar)});
       });
-      return {id:uid(),text:str(p.text,280),imgs:im,comments:cm,t:validDate(p.t),likes:Math.max(0,Math.min(9999,Number(p.likes)||0)),liked:!!p.liked};
+      var rawC=(Array.isArray(p.comments)?p.comments:[]).slice(0,20).map(function(c){return c||{}});
+      var cmap={},rawParent={};
+      rawC.forEach(function(c){c.__nid=uid();cmap[String(c.id)]=c.__nid;rawParent[String(c.id)]=c.parent});
+      var cm=rawC.map(function(c){
+        var who='me';
+        if(c.who==='me')who='me';
+        else if(c.who!=null&&pm[String(c.who)])who=pm[String(c.who)];
+        else if(typeof c.name==='string'){
+          var nm=str(c.name,30),hit=null;
+          people.forEach(function(q){if(q.name===nm)hit=q});
+          if(!hit&&people.length<8){hit={id:uid(),name:nm,avatar:imgOk(c.avatar)};people.push(hit)}
+          who=hit?hit.id:'me';
+        }
+        var par=null;
+        if(c.parent!=null&&cmap[String(c.parent)]){
+          var up=rawParent[String(c.parent)];
+          par=(up!=null&&cmap[String(up)])?cmap[String(up)]:cmap[String(c.parent)];
+          if(par===c.__nid)par=null;
+        }
+        var to=par?(c.to==='me'?'me':(c.to!=null&&pm[String(c.to)]?pm[String(c.to)]:null)):null;
+        return {id:c.__nid,who:who,text:str(c.text,280),parent:par,to:to};
+      });
+      var used={};cm.forEach(function(c){used[c.who]=1});
+      people=people.filter(function(q){return used[q.id]});
+      return {id:uid(),text:str(p.text,280),imgs:im,people:people,comments:cm,t:validDate(p.t),likes:Math.max(0,Math.min(9999,Number(p.likes)||0)),liked:!!p.liked};
     }).filter(function(p){return p.text||p.imgs.length}),
     cover:imgOk(d.cover),avatar:imgOk(d.avatar)
   };
@@ -547,6 +592,12 @@ function syncIdentity(){
   document.querySelectorAll('.mini-av').forEach(paintAvatar);
   document.querySelectorAll('.p-name').forEach(function(n){n.textContent=displayName()});
   document.querySelectorAll('.p-handle').forEach(function(n){n.textContent=state.handle});
+  /* the owner's comments follow the profile */
+  document.querySelectorAll('[data-pid="me"]').forEach(function(n){
+    if(n.classList.contains('cmt-av'))paintCmtAvatar(n,meView());
+    else if(n.classList.contains('cmt-to'))n.textContent='回覆 '+meName();
+    else n.textContent=meName();
+  });
 }
 
 /* ---------- photo adjust dialog ----------
@@ -728,9 +779,30 @@ function editable(cls,text,ph,single,onInput){
   return e;
 }
 var cmtFile=$('#cmtFile'),cmtTarget=null;
-function paintCmtAvatar(btn,c){
-  if(c.avatar){btn.style.backgroundImage='url("'+c.avatar+'")';btn.textContent=''}
-  else{btn.style.backgroundImage='';btn.textContent=Array.from(c.name.replace(/^[@＠\s]+/,''))[0]||'?'}
+var openForms={};   /* post id -> {parent, to}: which comment form is open (not saved) */
+function ensureCmts(p){if(!Array.isArray(p.people))p.people=[];if(!Array.isArray(p.comments))p.comments=[]}
+function meName(){return state.handle||state.name||'我'}
+function meView(){return {me:true,id:'me',name:meName(),ini:Array.from(state.name.trim())[0]||'?',avatar:state.avatar}}
+function personView(p,id){
+  if(id==='me')return meView();
+  for(var i=0;i<p.people.length;i++){
+    var q=p.people[i];
+    if(q.id===id)return {me:false,id:q.id,name:q.name,avatar:q.avatar,ref:q};
+  }
+  return null;
+}
+function paintCmtAvatar(btn,v){
+  if(v.avatar){btn.style.backgroundImage='url("'+v.avatar+'")';btn.textContent=''}
+  else{btn.style.backgroundImage='';btn.textContent=v.ini||Array.from(v.name.replace(/^[@＠\s]+/,''))[0]||'?'}
+}
+/* a commenter's name or picture changed: update every place that shows them */
+function refreshPerson(box,q){
+  box.querySelectorAll('[data-pid]').forEach(function(n){
+    if(n.dataset.pid!==q.id)return;
+    if(n.classList.contains('cmt-av'))paintCmtAvatar(n,{name:q.name,avatar:q.avatar});
+    else if(n.classList.contains('cmt-to'))n.textContent='回覆 '+q.name;
+    else if(n!==document.activeElement)n.textContent=q.name;
+  });
 }
 cmtFile.addEventListener('change',function(){
   var f=cmtFile.files[0];cmtFile.value='';
@@ -738,7 +810,7 @@ cmtFile.addEventListener('change',function(){
   if(!f||!tg)return;
   openCrop(f,{ratio:1,shape:'circle',w:192,q:.9,title:'調整留言者頭像'}).then(function(d){
     if(!d)return;
-    tg.c.avatar=d;paintCmtAvatar(tg.btn,tg.c);save();setStatus('留言頭像已更新');
+    tg.q.avatar=d;refreshPerson(tg.box,tg.q);save();setStatus('留言者頭像已更新');
   });
 });
 /* ---------- badge wall (5 round slots) ---------- */
@@ -793,27 +865,130 @@ badgeFile.addEventListener('change',function(){
   });
 });
 
-function renderCmts(p,box){
-  box.replaceChildren();
-  (p.comments||[]).forEach(function(c){
-    var row=el('div','cmt');
-    var av=el('button','cmt-av');av.type='button';av.setAttribute('aria-label','更換留言者頭像');av.title='更換頭貼';
-    paintCmtAvatar(av,c);
-    av.addEventListener('click',function(){cmtTarget={c:c,btn:av};cmtFile.click()});
-    var body=el('div','cmt-body'),head=el('div','cmt-head');
-    var nm=editable('cmt-name',c.name,'@帳號',true,function(v){
-      c.name=v.slice(0,30);if(!c.avatar)paintCmtAvatar(av,c);save();
-    });
-    var del=el('button','act cmt-del noexport','×');del.type='button';del.setAttribute('aria-label','刪除這則留言');
-    del.addEventListener('click',function(){
-      p.comments=p.comments.filter(function(x){return x!==c});renderCmts(p,box);save();
-    });
-    head.append(nm,del);
-    var tx=editable('cmt-text',c.text,'寫下留言…',false,function(v){c.text=v.slice(0,280);save()});
-    body.append(head,tx);
-    row.append(el('span','cmt-l','└'),av,body);
-    box.append(row);
+/* ---------- comments: threads of two levels, with a remembered roster per post ---------- */
+var MAX_CMTS=20,MAX_PEOPLE=8;
+function prunePeople(p){
+  var used={};p.comments.forEach(function(c){used[c.who]=1});
+  p.people=p.people.filter(function(q){return used[q.id]});
+}
+function guestName(p){
+  var names={};p.people.forEach(function(q){names[q.name]=1});
+  var n='@guest',i=2;
+  while(names[n])n='@guest'+(i++);
+  return n;
+}
+/* Who most likely speaks next: the owner answers a visitor, a visitor answers the owner. */
+function defaultSpeaker(p,fs){
+  if(fs.parent){
+    if(fs.to!=='me')return 'me';
+    var root=null;
+    p.comments.forEach(function(c){if(c.id===fs.parent)root=c});
+    if(root&&root.who!=='me')return root.who;
+  }
+  var last=null;
+  p.comments.forEach(function(c){if(c.who!=='me')last=c.who});
+  return last||'__new';
+}
+function removeComment(p,box,c){
+  var gone={};gone[c.id]=1;
+  p.comments.forEach(function(k){if(k.parent===c.id)gone[k.id]=1});
+  p.comments=p.comments.filter(function(k){return !gone[k.id]});
+  prunePeople(p);
+  var fs=openForms[p.id];if(fs&&fs.parent===c.id)delete openForms[p.id];
+  renderCmts(p,box);save();
+}
+function cmtRow(p,box,c,isReply){
+  var who=personView(p,c.who)||{me:false,id:'none',name:'@?',avatar:null};
+  var row=el('div','cmt'),av;
+  if(who.me){av=el('div','cmt-av me');av.title='本人頭貼（在上方 About me 設定）'}
+  else{
+    av=el('button','cmt-av');av.type='button';av.title='更換頭貼';av.setAttribute('aria-label','更換留言者頭像');
+    av.addEventListener('click',function(){cmtTarget={q:who.ref,box:box};cmtFile.click()});
+  }
+  av.dataset.pid=who.id;paintCmtAvatar(av,who);
+  var body=el('div','cmt-body'),head=el('div','cmt-head'),nm;
+  if(who.me)nm=el('div','cmt-name',who.name);
+  else nm=editable('cmt-name',who.name,'@帳號',true,function(v){who.ref.name=v.slice(0,30);refreshPerson(box,who.ref);save()});
+  nm.dataset.pid=who.id;
+  head.append(nm);
+  if(c.to){
+    var tv=personView(p,c.to);
+    if(tv){var tag=el('span','cmt-to','回覆 '+tv.name);tag.dataset.pid=tv.id;head.append(tag)}
+  }
+  var acts=el('div','cmt-actions noexport');
+  var rb=el('button','act','回覆');rb.type='button';
+  rb.addEventListener('click',function(){
+    if(p.comments.length>=MAX_CMTS){setStatus('每則貼文最多 '+MAX_CMTS+' 則留言（含回覆）。');return}
+    openForms[p.id]={parent:isReply?c.parent:c.id,to:c.who};
+    renderCmts(p,box);
+    var t=box.querySelector('.cform textarea');if(t)t.focus();
   });
+  var del=el('button','act','×');del.type='button';del.setAttribute('aria-label','刪除這則留言');
+  var kids=isReply?0:p.comments.filter(function(k){return k.parent===c.id}).length;
+  if(kids)twoStep(del,'連回覆一起刪除？',function(){removeComment(p,box,c)});
+  else del.addEventListener('click',function(){removeComment(p,box,c)});
+  acts.append(rb,del);head.append(acts);
+  var tx=editable('cmt-text',c.text,'寫下留言…',false,function(v){c.text=v.slice(0,280);save()});
+  body.append(head,tx);
+  row.append(el('span','cmt-l','└'),av,body);
+  return row;
+}
+function buildForm(p,box,fs){
+  var f=el('form','cform noexport');
+  var target=fs.parent?personView(p,fs.to):null;
+  var h=el('div','cform-h',fs.parent?'回覆 '+(target?target.name:''):'新增留言');
+  var sel=el('select');sel.setAttribute('aria-label','選擇由誰留言');
+  var o=el('option',null,'本人（'+meName()+'）');o.value='me';sel.append(o);
+  p.people.forEach(function(q){var op=el('option',null,q.name||'（未命名）');op.value=q.id;sel.append(op)});
+  if(p.people.length<MAX_PEOPLE){var on=el('option',null,'＋ 新的留言者');on.value='__new';sel.append(on)}
+  var def=defaultSpeaker(p,fs);
+  sel.value=Array.prototype.some.call(sel.options,function(x){return x.value===def})?def:'me';
+  var lab=el('label','cform-l');lab.append('誰留言',sel);
+  var ta2=el('textarea');ta2.rows=2;ta2.maxLength=280;
+  ta2.placeholder=fs.parent?'回覆內容…':'留言內容…';ta2.setAttribute('aria-label','留言內容');
+  var btns=el('div','cform-btns');
+  var cancel=el('button','gbtn','取消');cancel.type='button';
+  var ok=el('button','cbtn','加入');ok.type='submit';ok.disabled=true;
+  btns.append(cancel,ok);
+  f.append(h,lab,ta2,btns);
+  ta2.addEventListener('input',function(){ok.disabled=!ta2.value.trim()});
+  ta2.addEventListener('keydown',function(e){
+    if(e.key==='Escape'){e.preventDefault();cancel.click()}
+    else if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();f.requestSubmit()}
+  });
+  cancel.addEventListener('click',function(){delete openForms[p.id];renderCmts(p,box)});
+  f.addEventListener('submit',function(e){
+    e.preventDefault();
+    var t=ta2.value.trim();if(!t)return;
+    if(p.comments.length>=MAX_CMTS){setStatus('每則貼文最多 '+MAX_CMTS+' 則留言（含回覆）。');return}
+    var who=sel.value;
+    if(who==='__new'){
+      if(p.people.length>=MAX_PEOPLE){setStatus('每則貼文最多 '+MAX_PEOPLE+' 位留言者。');return}
+      var q={id:uid(),name:guestName(p),avatar:null};p.people.push(q);who=q.id;
+    }
+    p.comments.push({id:uid(),who:who,text:t.slice(0,280),parent:fs.parent||null,to:fs.parent?fs.to:null});
+    delete openForms[p.id];renderCmts(p,box);save();
+  });
+  return f;
+}
+function renderCmts(p,box){
+  ensureCmts(p);
+  box.replaceChildren();
+  var fs=openForms[p.id]||null;
+  p.comments.filter(function(c){return !c.parent}).forEach(function(c){
+    var th=el('div','thread');
+    th.append(cmtRow(p,box,c,false));
+    var kids=p.comments.filter(function(k){return k.parent===c.id});
+    var formHere=fs&&fs.parent===c.id;
+    if(kids.length||formHere){
+      var rp=el('div','replies');
+      kids.forEach(function(k){rp.append(cmtRow(p,box,k,true))});
+      if(formHere)rp.append(buildForm(p,box,fs));
+      th.append(rp);
+    }
+    box.append(th);
+  });
+  if(fs&&!fs.parent)box.append(buildForm(p,box,fs));
 }
 function postEl(p){
   var art=el('article','post');
@@ -840,11 +1015,11 @@ function postEl(p){
   var cbox=el('div','cmts');
   var addC=el('button','act noexport','＋ 留言');addC.type='button';
   addC.addEventListener('click',function(){
-    if(!p.comments)p.comments=[];
-    if(p.comments.length>=20){setStatus('每則貼文最多 20 則留言。');return}
-    p.comments.push({id:uid(),name:'@guest',text:'',avatar:null});
-    renderCmts(p,cbox);save();
-    var t=cbox.querySelector('.cmt:last-child .cmt-text');if(t)t.focus();
+    ensureCmts(p);
+    if(p.comments.length>=MAX_CMTS){setStatus('每則貼文最多 '+MAX_CMTS+' 則留言（含回覆）。');return}
+    openForms[p.id]={parent:null,to:null};
+    renderCmts(p,cbox);
+    var t=cbox.querySelector('.cform textarea');if(t)t.focus();
   });
   acts.append(like,addC,del);
   renderCmts(p,cbox);
@@ -994,7 +1169,7 @@ function exportImage(){
 $('#exportBtn').addEventListener('click',exportImage);
 
 $('#resetBtn').addEventListener('click',function(){
-  state=defaults();pending=[];ta.value='';grow();
+  state=defaults();pending=[];openForms={};ta.value='';grow();
   renderAll();save();setStatus('已重設為範例內容');
 });
 
