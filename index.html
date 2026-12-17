@@ -101,6 +101,8 @@ button,select,input{font:inherit;color:inherit}
 .box{border:1px solid var(--box-line,var(--c-line));background:var(--box-bg,var(--c-soft));border-radius:14px;padding:14px 16px;display:grid;gap:8px;align-content:start;min-width:0}
 .box.small{min-height:112px}
 .box.large{min-height:280px}
+/* the badge wall is just the round badges, no panel behind it */
+.box.badges{background:none;border:0;padding:2px 0 0}
 .box-title{font-size:13px;color:var(--c-muted);font-weight:var(--hw);letter-spacing:.06em}
 .box-body{font-size:15px;line-height:1.75;min-height:3.5em}
 
@@ -188,6 +190,14 @@ button,select,input{font:inherit;color:inherit}
 .exporting .name{font-size:28px}
 /* Export range: banner = cover + avatar + name + bio; posts = only the feed, in a narrower card. */
 .exporting.x-banner .rule,.exporting.x-banner .main{display:none}
+.head-badges{display:none}
+.hb-title{font-size:12.5px;color:var(--c-muted);font-weight:var(--hw);letter-spacing:.06em}
+.hb-row{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px 12px}
+.hb-item{width:64px;display:grid;gap:4px;justify-items:center;align-content:start}
+.hb-ring{width:100%;padding:3px;border-radius:50%;border:2px solid var(--accent)}
+.hb-img{width:100%;aspect-ratio:1;border-radius:50%;background:center/cover no-repeat}
+.hb-label{width:100%;text-align:center;font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+.exporting.x-banner.x-bw .head-badges{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none;max-width:400px;padding-top:16px}
 .exporting.x-posts{width:640px}
 .exporting.x-posts .cover,.exporting.x-posts .head,.exporting.x-posts .rule,.exporting.x-posts .side{display:none}
 .exporting.x-posts .main{grid-template-columns:minmax(0,1fr);padding:14px 24px 22px}
@@ -239,6 +249,7 @@ button,select,input{font:inherit;color:inherit}
         <option value="banner">橫幅（封面、頭貼、名字與簡介）</option>
         <option value="posts">貼文區（全部貼文）</option>
       </select>
+      <label class="chk"><input type="checkbox" id="expBadges"> 橫幅含徽章牆</label>
       <label class="chk"><input type="checkbox" id="expComposer"> 圖片含發文窗口</label>
       <label class="tlabel" for="fmtSel">格式</label>
       <select class="tselect" id="fmtSel">
@@ -272,6 +283,7 @@ button,select,input{font:inherit;color:inherit}
         <div class="handle ed" id="handle" data-ph="@帳號"></div>
         <p class="bio ed" id="bio" data-ph="寫幾句自我介紹…"></p>
       </div>
+      <div class="head-badges" id="headBadges" aria-hidden="true"></div>
     </div>
 
     <div class="rule"></div>
@@ -402,7 +414,7 @@ function defaults(){
   bd[1]=sampleBadge('攝','#2f6fe4','#1a3f99','底片');
   bd[2]=sampleBadge('騎','#0e9f8e','#07645a','公路車');
   return {
-    accent:'#8b45e8',font:'sans',mode:'light',exportComposer:false,exportFmt:'jpg',exportScope:'all',
+    accent:'#8b45e8',font:'sans',mode:'light',exportComposer:false,exportFmt:'jpg',exportScope:'all',exportBadges:false,
     name:'林小禾',handle:'@xiaohe',
     bio:'白天做網頁設計，下班後手沖咖啡、翻舊書、騎車去海邊。這裡放我的近況和一些碎碎念。',
     boxes:[
@@ -428,6 +440,7 @@ function sanitize(o){
     exportComposer:!!d.exportComposer,
     exportFmt:d.exportFmt==='png'?'png':'jpg',
     exportScope:(d.exportScope==='banner'||d.exportScope==='posts')?d.exportScope:'all',
+    exportBadges:!!d.exportBadges,
     name:str(d.name,40),handle:str(d.handle,40),bio:str(d.bio,600),
     boxes:[0,1].map(function(i){var b=bx[i]||{};return {title:str(b.title,30),body:str(b.body,2000)}}),
     badgeTitle:typeof d.badgeTitle==='string'?str(d.badgeTitle,30):base.badgeTitle,
@@ -494,6 +507,8 @@ function applyLook(){
   $('#modeDark').setAttribute('aria-pressed',String(dark));
   $('#expComposer').checked=state.exportComposer;
   $('#expComposer').disabled=state.exportScope==='banner';
+  $('#expBadges').checked=state.exportBadges;
+  $('#expBadges').disabled=state.exportScope!=='banner';
   $('#scopeSel').value=state.exportScope;
   $('#fmtSel').value=state.exportFmt;
 }
@@ -510,6 +525,7 @@ fontSel.addEventListener('change',function(){state.font=fontSel.value;applyLook(
 $('#modeLight').addEventListener('click',function(){state.mode='light';applyLook();save()});
 $('#modeDark').addEventListener('click',function(){state.mode='dark';applyLook();save()});
 $('#expComposer').addEventListener('change',function(e){state.exportComposer=e.target.checked;save()});
+$('#expBadges').addEventListener('change',function(e){state.exportBadges=e.target.checked;save()});
 $('#scopeSel').addEventListener('change',function(e){
   var v=e.target.value;state.exportScope=(v==='banner'||v==='posts')?v:'all';applyLook();save();
 });
@@ -750,6 +766,22 @@ function renderBadges(){
     grid.append(w);
   });
   $('#badgeBox').classList.toggle('none',!any);
+  renderHeadBadges();
+}
+/* Static copy of the filled badges, shown beside the name only when exporting the banner with the wall. */
+function renderHeadBadges(){
+  var hb=$('#headBadges');hb.replaceChildren();
+  var list=state.badges.filter(function(b){return b.img});
+  if(!list.length)return false;
+  var row=el('div','hb-row');
+  list.forEach(function(b){
+    var it=el('div','hb-item'),ring=el('div','hb-ring'),im=el('div','hb-img');
+    im.style.backgroundImage='url("'+b.img+'")';ring.append(im);it.append(ring);
+    if(b.label)it.append(el('div','hb-label',b.label));
+    row.append(it);
+  });
+  hb.append(el('div','hb-title',state.badgeTitle),row);
+  return true;
 }
 badgeFile.addEventListener('change',function(){
   var f=badgeFile.files[0];badgeFile.value='';
@@ -936,6 +968,7 @@ function exportImage(){
   var base=scope==='banner'?'自介橫幅':scope==='posts'?'自介貼文':'自介個人頁';
   var xcls='x-'+scope;
   card.classList.add('exporting',xcls);
+  if(scope==='banner'&&state.exportBadges&&renderHeadBadges())card.classList.add('x-bw');
   card.classList.toggle('hide-composer',!state.exportComposer);
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
   new Promise(function(r){requestAnimationFrame(function(){requestAnimationFrame(r)})})
@@ -956,7 +989,7 @@ function exportImage(){
       return deliver(base+(png?'.png':'.jpg'),blob,function(){showImage(blob)});
     })
     .catch(function(){setStatus('輸出失敗，請再試一次。')})
-    .then(function(){exporting=false;card.classList.remove('exporting','hide-composer',xcls);window.scrollTo(0,sy)});
+    .then(function(){exporting=false;card.classList.remove('exporting','hide-composer','x-bw',xcls);window.scrollTo(0,sy)});
 }
 $('#exportBtn').addEventListener('click',exportImage);
 
