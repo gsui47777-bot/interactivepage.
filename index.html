@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>自介個人頁</title>
-<meta name="description" content="社群風格的個人自介頁：封面與頭貼、About me、自由填寫格子、可附照片與留言的貼文，並可匯出成圖片。">
+<meta name="description" content="社群風格的個人自介頁：封面與頭貼、About me、自由填寫格子與徽章牆、可附照片與留言的貼文，並可匯出成圖片。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%238b45e8'/%3E%3Ccircle cx='16' cy='12' r='5' fill='white'/%3E%3Cpath d='M6 27c1-6 5-9 10-9s9 3 10 9z' fill='white'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600&display=swap">
@@ -122,10 +122,29 @@ button,select,input{font:inherit;color:inherit}
 .thumb{position:relative;width:72px;height:72px;border-radius:10px;background:var(--c-soft) center/cover;border:1px solid var(--c-line)}
 .thumb button{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:1px solid var(--c-line);background:var(--c-bg);color:var(--c-text);font-size:14px;line-height:1;padding:0;cursor:pointer}
 .p-imgs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
-.p-imgs.n1{grid-template-columns:minmax(0,1fr)}
+.p-imgs.n1{grid-template-columns:minmax(0,1fr);max-width:420px}
 .p-img{aspect-ratio:4/3;border-radius:12px;border:1px solid var(--c-line);background:var(--c-soft) center/cover}
-.p-imgs.n1 .p-img{aspect-ratio:16/10}
-.p-imgs.n3 .p-img:first-child{grid-column:1 / -1;aspect-ratio:16/9}
+
+/* badge wall */
+.badge-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px}
+.badge{display:grid;gap:4px;justify-items:center;align-content:start;min-width:0}
+.b-wrap{position:relative;width:100%;max-width:84px}
+.b-ring{display:block;width:100%;padding:3px;border-radius:50%;border:2px solid var(--accent);background:transparent;cursor:pointer}
+.badge.empty .b-ring{border-style:dashed;border-color:var(--box-line,var(--c-line))}
+.b-ring:hover{border-color:var(--accent)}
+.b-img{display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:50%;background:center/cover no-repeat;color:var(--accent-text);font-size:22px;line-height:1}
+.b-x{position:absolute;top:-4px;right:-4px;width:22px;height:22px;border-radius:50%;border:1px solid var(--c-line);background:var(--c-bg);color:var(--c-text);font-size:14px;line-height:1;padding:0;cursor:pointer}
+.b-label{width:100%;text-align:center;font-size:12.5px;line-height:1.4;min-height:1.4em;overflow-wrap:anywhere}
+.badge.empty .b-label{visibility:hidden;pointer-events:none}
+
+/* photo adjust dialog */
+.crop-stage{position:relative;width:100%;height:300px;overflow:hidden;background:#15131b;border-radius:12px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.crop-stage img{position:absolute;max-width:none!important;pointer-events:none;-webkit-user-drag:none}
+.crop-frame{position:absolute;border:2px solid #fff;box-shadow:0 0 0 9999px rgba(15,13,20,.62);pointer-events:none}
+.crop-tag{position:absolute;left:0;top:-22px;font-size:12px;color:#fff;white-space:nowrap}
+.crop-zoom{display:flex;align-items:center;gap:10px}
+.crop-zoom input{flex:1;min-width:0;accent-color:var(--accent)}
+.crop-actions{display:flex;justify-content:flex-end;gap:8px}
 
 #posts{margin-top:6px}
 .post{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;padding:16px 2px 14px;border-bottom:1px solid var(--c-line)}
@@ -158,6 +177,8 @@ button,select,input{font:inherit;color:inherit}
 .exporting.hide-composer .composer{display:none!important}
 .exporting .ed{background:none!important;box-shadow:none!important}
 .exporting .ed:empty::before{content:""}
+.exporting .badge.empty{display:none}
+.exporting .box.none{display:none}
 /* Export always uses the wide desktop layout, whatever the screen the page is open on. */
 .exporting{--av:112px;width:1000px;max-width:none}
 .exporting .cover{aspect-ratio:3/1}
@@ -255,6 +276,10 @@ button,select,input{font:inherit;color:inherit}
           <div class="box-title ed" id="t1" data-ph="標題"></div>
           <div class="box-body ed" id="b1" data-ph="想寫什麼都可以…"></div>
         </section>
+        <section class="box badges" id="badgeBox" aria-label="徽章牆">
+          <div class="box-title ed" id="bt" data-ph="標題"></div>
+          <div class="badge-grid" id="badgeGrid"></div>
+        </section>
       </aside>
 
       <section class="feed" aria-label="貼文">
@@ -279,6 +304,30 @@ button,select,input{font:inherit;color:inherit}
   <input type="file" id="projFile" accept=".json,application/json" hidden>
   <input type="file" id="postFile" accept="image/*" multiple hidden>
   <input type="file" id="cmtFile" accept="image/*" hidden>
+  <input type="file" id="badgeFile" accept="image/*" hidden>
+</div>
+
+<div class="sheet" id="cropper" hidden>
+  <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="cropTitle">
+    <div class="sheet-head">
+      <h2 id="cropTitle"></h2>
+      <span class="tlabel" id="cropStep"></span>
+    </div>
+    <p>拖曳照片調整位置，用滑桿、滾輪或兩指縮放。白框內就是實際會顯示的範圍。</p>
+    <div class="crop-stage" id="cropStage">
+      <img id="cropImg" alt="">
+      <div class="crop-frame" id="cropFrame"><span class="crop-tag">顯示範圍</span></div>
+    </div>
+    <div class="crop-zoom">
+      <button class="tbtn" type="button" id="zOut" aria-label="縮小">－</button>
+      <input type="range" id="cropZoom" min="100" max="400" value="100" aria-label="縮放">
+      <button class="tbtn" type="button" id="zIn" aria-label="放大">＋</button>
+    </div>
+    <div class="crop-actions">
+      <button class="tbtn" type="button" id="cropSkip">取消</button>
+      <button class="tbtn primary" type="button" id="cropOk">套用</button>
+    </div>
+  </div>
 </div>
 
 <div class="sheet" id="sheet" hidden>
@@ -324,8 +373,25 @@ function fmtTime(iso){
 }
 
 /* ---------- state ---------- */
+var BADGE_SLOTS=5;
+function sampleBadge(ch,c1,c2,label){
+  try{
+    var c=document.createElement('canvas');c.width=c.height=256;
+    var x=c.getContext('2d'),g=x.createLinearGradient(0,0,256,256);
+    g.addColorStop(0,c1);g.addColorStop(1,c2);x.fillStyle=g;x.fillRect(0,0,256,256);
+    x.fillStyle='#ffffff';x.textAlign='center';x.textBaseline='middle';
+    x.font='700 140px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+    x.fillText(ch,128,136);
+    return {img:c.toDataURL('image/png'),label:label};
+  }catch(e){return {img:null,label:''}}
+}
+function blankBadges(){var a=[];for(var i=0;i<BADGE_SLOTS;i++)a.push({img:null,label:''});return a}
 function defaults(){
   var now=Date.now();
+  var bd=blankBadges();
+  bd[0]=sampleBadge('咖','#e8742a','#b8430f','咖啡控');
+  bd[1]=sampleBadge('攝','#2f6fe4','#1a3f99','底片');
+  bd[2]=sampleBadge('騎','#0e9f8e','#07645a','公路車');
   return {
     accent:'#8b45e8',font:'sans',mode:'light',exportComposer:false,exportFmt:'jpg',
     name:'林小禾',handle:'@xiaohe',
@@ -334,6 +400,7 @@ function defaults(){
       {title:'最近在忙',body:'・整理攝影作品集\n・練習拉花，還在漏奶\n・把書架上的舊書讀完'},
       {title:'關於我',body:'喜歡的事\n手沖咖啡、二手書店、公路車\n\n正在學\n底片攝影、日文 N3\n\n想對你說\n歡迎留言聊聊，也可以推薦我好看的書。'}
     ],
+    badgeTitle:'徽章牆',badges:bd,
     posts:[
       {id:uid(),text:'今天把封面換成上週在海邊拍的照片，光線比預期好很多。',t:new Date(now-2*3600e3).toISOString(),likes:4,liked:false,comments:[{id:uid(),name:'@mika',text:'這張海邊的照片好美，是哪一個海灘？',avatar:null}]},
       {id:uid(),text:'新開的小角落，先放上自我介紹，之後慢慢補。',t:new Date(now-2*86400e3).toISOString(),likes:2,liked:false}
@@ -353,6 +420,12 @@ function sanitize(o){
     exportFmt:d.exportFmt==='png'?'png':'jpg',
     name:str(d.name,40),handle:str(d.handle,40),bio:str(d.bio,600),
     boxes:[0,1].map(function(i){var b=bx[i]||{};return {title:str(b.title,30),body:str(b.body,2000)}}),
+    badgeTitle:typeof d.badgeTitle==='string'?str(d.badgeTitle,30):base.badgeTitle,
+    badges:(function(){
+      var src=Array.isArray(d.badges)?d.badges:[],out=blankBadges();
+      for(var i=0;i<BADGE_SLOTS;i++){var b=src[i]||{};out[i]={img:imgOk(b.img),label:str(b.label,12)}}
+      return out;
+    })(),
     posts:(Array.isArray(d.posts)?d.posts:[]).slice(0,200).map(function(p){
       p=p||{};
       var im=Array.isArray(p.imgs)?p.imgs.slice(0,4).map(imgOk).filter(Boolean):[];
@@ -445,36 +518,121 @@ function syncIdentity(){
   document.querySelectorAll('.p-handle').forEach(function(n){n.textContent=state.handle});
 }
 
-function readImage(file,o){
-  return new Promise(function(res,rej){
-    var url=URL.createObjectURL(file),img=new Image();
-    img.onload=function(){
-      try{
-        var sw=img.naturalWidth,sh=img.naturalHeight,sx=0,sy=0,dw,dh;
-        if(o.square){var s=Math.min(sw,sh);sx=(sw-s)/2;sy=(sh-s)/2;sw=sh=s;dw=dh=Math.min(o.w,s)}
-        else{var k=Math.min(1,o.w/sw);dw=Math.round(sw*k);dh=Math.round(sh*k)}
-        var c=document.createElement('canvas');c.width=dw;c.height=dh;
-        var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,dw,dh);
-        x.drawImage(img,sx,sy,sw,sh,0,0,dw,dh);
-        res(c.toDataURL('image/jpeg',o.q));
-      }catch(e){rej(e)}finally{URL.revokeObjectURL(url)}
+/* ---------- photo adjust dialog ----------
+   Every photo goes through this: the person drags and zooms the picture under a fixed frame
+   that has the exact shape and proportion it will be shown in, then only the framed part is kept. */
+var cropEl=$('#cropper'),cropStage=$('#cropStage'),cropImg=$('#cropImg'),cropFrame=$('#cropFrame'),cropZoom=$('#cropZoom');
+var cs=null;
+function clamp(v,a,b){return Math.min(b,Math.max(a,v))}
+function cropRender(){
+  if(!cs)return;
+  var iw=cs.im.naturalWidth,ih=cs.im.naturalHeight,s=cs.s0*cs.z;
+  var mx=Math.max(0,(iw*s-cs.fw)/2),my=Math.max(0,(ih*s-cs.fh)/2);
+  cs.ox=clamp(cs.ox,-mx,mx);cs.oy=clamp(cs.oy,-my,my);
+  cropImg.style.width=iw*s+'px';cropImg.style.height=ih*s+'px';
+  cropImg.style.left=(cs.W/2+cs.ox-iw*s/2)+'px';
+  cropImg.style.top=(cs.H/2+cs.oy-ih*s/2)+'px';
+}
+function cropLayout(){
+  if(!cs)return;
+  var o=cs.o,W=cropStage.clientWidth||320;
+  var fw=Math.min(W-32,300*o.ratio),fh=fw/o.ratio,H=Math.round(fh+72);
+  cs.W=W;cs.H=H;cs.fw=fw;cs.fh=fh;
+  cs.s0=Math.max(fw/cs.im.naturalWidth,fh/cs.im.naturalHeight);
+  cropStage.style.height=H+'px';
+  cropFrame.style.width=fw+'px';cropFrame.style.height=fh+'px';
+  cropFrame.style.left=((W-fw)/2)+'px';cropFrame.style.top=((H-fh)/2)+'px';
+  cropRender();
+}
+function cropSetZoom(z){
+  if(!cs)return;
+  cs.z=clamp(z,1,4);cropZoom.value=Math.round(cs.z*100);cropRender();
+}
+function openCrop(file,o){
+  return new Promise(function(resolve){
+    if(cs){resolve(null);return}
+    var url=URL.createObjectURL(file),im=new Image();
+    im.onload=function(){
+      cs={im:im,url:url,o:o,resolve:resolve,z:1,ox:0,oy:0,ptr:new Map(),prev:document.activeElement};
+      $('#cropTitle').textContent=o.title;$('#cropStep').textContent=o.step||'';
+      cropFrame.style.borderRadius=o.shape==='circle'?'50%':'8px';
+      cropImg.src=url;cropZoom.value=100;
+      cropEl.hidden=false;
+      cropLayout();
+      $('#cropOk').focus();
     };
-    img.onerror=function(){URL.revokeObjectURL(url);rej(new Error('img'))};
-    img.src=url;
+    im.onerror=function(){
+      URL.revokeObjectURL(url);
+      setStatus('無法讀取這張圖片，請改用 JPG、PNG 或 WebP。');resolve(null);
+    };
+    im.src=url;
   });
 }
+function cropFinish(apply){
+  if(!cs)return;
+  var c=cs,out=null;cs=null;
+  if(apply){
+    try{
+      var iw=c.im.naturalWidth,ih=c.im.naturalHeight,s=c.s0*c.z;
+      var sw=c.fw/s,sh=c.fh/s;
+      var sx=clamp(((iw*s-c.fw)/2-c.ox)/s,0,Math.max(0,iw-sw));
+      var sy=clamp(((ih*s-c.fh)/2-c.oy)/s,0,Math.max(0,ih-sh));
+      var ow=Math.max(64,Math.min(c.o.w,Math.round(sw))),oh=Math.max(1,Math.round(ow*c.fh/c.fw));
+      var cv=document.createElement('canvas');cv.width=ow;cv.height=oh;
+      var x=cv.getContext('2d');x.fillStyle='#ffffff';x.fillRect(0,0,ow,oh);
+      x.drawImage(c.im,sx,sy,sw,sh,0,0,ow,oh);
+      out=cv.toDataURL('image/jpeg',c.o.q);
+    }catch(e){setStatus('這張照片處理失敗，請換一張再試。')}
+  }
+  cropEl.hidden=true;cropImg.removeAttribute('src');
+  URL.revokeObjectURL(c.url);
+  if(c.prev&&c.prev.focus&&document.contains(c.prev)){try{c.prev.focus({preventScroll:true})}catch(e){}}
+  c.resolve(out);
+}
+$('#cropOk').addEventListener('click',function(){cropFinish(true)});
+$('#cropSkip').addEventListener('click',function(){cropFinish(false)});
+$('#zIn').addEventListener('click',function(){if(cs)cropSetZoom(cs.z+.25)});
+$('#zOut').addEventListener('click',function(){if(cs)cropSetZoom(cs.z-.25)});
+cropZoom.addEventListener('input',function(){cropSetZoom(Number(cropZoom.value)/100)});
+cropStage.addEventListener('wheel',function(e){
+  if(!cs)return;e.preventDefault();cropSetZoom(cs.z*Math.exp(-e.deltaY*.0015));
+},{passive:false});
+cropStage.addEventListener('pointerdown',function(e){
+  if(!cs)return;
+  try{cropStage.setPointerCapture(e.pointerId)}catch(err){}
+  cs.ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
+});
+cropStage.addEventListener('pointermove',function(e){
+  if(!cs||!cs.ptr.has(e.pointerId))return;
+  var prev=cs.ptr.get(e.pointerId),pts=Array.from(cs.ptr.values());
+  var d0=pts.length===2?Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y):0;
+  cs.ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(cs.ptr.size===1){cs.ox+=e.clientX-prev.x;cs.oy+=e.clientY-prev.y;cropRender()}
+  else if(cs.ptr.size===2&&d0>0){
+    var p=Array.from(cs.ptr.values());
+    cropSetZoom(cs.z*Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)/d0);
+  }
+});
+['pointerup','pointercancel','lostpointercapture'].forEach(function(n){
+  cropStage.addEventListener(n,function(e){if(cs)cs.ptr.delete(e.pointerId)});
+});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&cs)cropFinish(false)});
+window.addEventListener('resize',cropLayout);
+
 var coverFile=$('#coverFile'),avFile=$('#avFile');
 $('#coverBtn').addEventListener('click',function(){coverFile.click()});
 $('#avBtn').addEventListener('click',function(){avFile.click()});
 coverFile.addEventListener('change',function(){
   var f=coverFile.files[0];coverFile.value='';if(!f)return;
-  readImage(f,{w:2000,q:.9}).then(function(d){state.cover=d;paintCover();save();setStatus('封面已更新')})
-    .catch(function(){setStatus('無法讀取這張圖片，請改用 JPG、PNG 或 WebP。')});
+  openCrop(f,{ratio:3,shape:'rect',w:2000,q:.9,title:'調整封面照片'}).then(function(d){
+    if(!d)return;state.cover=d;paintCover();save();setStatus('封面已更新');
+  });
 });
 avFile.addEventListener('change',function(){
   var f=avFile.files[0];avFile.value='';if(!f)return;
-  readImage(f,{w:512,square:true,q:.92}).then(function(d){state.avatar=d;syncIdentity();save();setStatus('頭貼已更新')})
-    .catch(function(){setStatus('無法讀取這張圖片，請改用 JPG、PNG 或 WebP。')});
+  openCrop(f,{ratio:1,shape:'circle',w:512,q:.92,title:'調整頭貼'}).then(function(d){
+    if(!d)return;state.avatar=d;syncIdentity();save();setStatus('頭貼已更新');
+  });
 });
 
 /* ---------- editable fields ---------- */
@@ -506,7 +664,8 @@ var paintFields=[
   wire('#t0',true,function(){return state.boxes[0].title},function(v){state.boxes[0].title=v.slice(0,30)},false),
   wire('#b0',false,function(){return state.boxes[0].body},function(v){state.boxes[0].body=v.slice(0,2000)},false),
   wire('#t1',true,function(){return state.boxes[1].title},function(v){state.boxes[1].title=v.slice(0,30)},false),
-  wire('#b1',false,function(){return state.boxes[1].body},function(v){state.boxes[1].body=v.slice(0,2000)},false)
+  wire('#b1',false,function(){return state.boxes[1].body},function(v){state.boxes[1].body=v.slice(0,2000)},false),
+  wire('#bt',true,function(){return state.badgeTitle},function(v){state.badgeTitle=v.slice(0,30)},false)
 ];
 
 /* ---------- posts ---------- */
@@ -546,10 +705,47 @@ cmtFile.addEventListener('change',function(){
   var f=cmtFile.files[0];cmtFile.value='';
   var tg=cmtTarget;cmtTarget=null;
   if(!f||!tg)return;
-  readImage(f,{w:192,square:true,q:.9}).then(function(d){
+  openCrop(f,{ratio:1,shape:'circle',w:192,q:.9,title:'調整留言者頭像'}).then(function(d){
+    if(!d)return;
     tg.c.avatar=d;paintCmtAvatar(tg.btn,tg.c);save();setStatus('留言頭像已更新');
-  }).catch(function(){setStatus('無法讀取這張圖片，請改用 JPG、PNG 或 WebP。')});
+  });
 });
+/* ---------- badge wall (5 round slots) ---------- */
+var badgeFile=$('#badgeFile'),badgeIdx=-1;
+function renderBadges(){
+  var grid=$('#badgeGrid'),any=false;
+  grid.replaceChildren();
+  state.badges.forEach(function(b,i){
+    var on=!!b.img;if(on)any=true;
+    var w=el('div','badge '+(on?'filled':'empty'));
+    var wrap=el('div','b-wrap');
+    var ring=el('button','b-ring');ring.type='button';
+    ring.setAttribute('aria-label',(on?'更換徽章 ':'新增徽章 ')+(i+1));
+    var inner=el('span','b-img');
+    if(on)inner.style.backgroundImage='url("'+b.img+'")';else inner.textContent='＋';
+    ring.append(inner);
+    ring.addEventListener('click',function(){badgeIdx=i;badgeFile.click()});
+    wrap.append(ring);
+    if(on){
+      var x=el('button','b-x noexport','×');x.type='button';x.setAttribute('aria-label','移除徽章 '+(i+1));
+      x.addEventListener('click',function(){b.img=null;b.label='';renderBadges();save()});
+      wrap.append(x);
+    }
+    w.append(wrap,editable('b-label',b.label,'名稱',true,function(v){b.label=v.slice(0,12);save()}));
+    grid.append(w);
+  });
+  $('#badgeBox').classList.toggle('none',!any);
+}
+badgeFile.addEventListener('change',function(){
+  var f=badgeFile.files[0];badgeFile.value='';
+  var i=badgeIdx;badgeIdx=-1;
+  if(!f||i<0||!state.badges[i])return;
+  openCrop(f,{ratio:1,shape:'circle',w:256,q:.9,title:'調整徽章 '+(i+1)}).then(function(d){
+    if(!d)return;
+    state.badges[i].img=d;renderBadges();save();setStatus('徽章已更新');
+  });
+});
+
 function renderCmts(p,box){
   box.replaceChildren();
   (p.comments||[]).forEach(function(c){
@@ -641,13 +837,14 @@ postFile.addEventListener('change',function(){
   var room=MAX_IMGS-pending.length;
   if(!files.length||room<=0)return;
   if(files.length>room)setStatus('每則貼文最多 '+MAX_IMGS+' 張，多的沒有加入。');
-  Promise.all(files.slice(0,room).map(function(f){
-    return readImage(f,{w:1400,q:.85}).catch(function(){return null});
-  })).then(function(list){
-    var ok=list.filter(Boolean);
-    if(ok.length<list.length)setStatus('有照片無法讀取，請改用 JPG、PNG 或 WebP。');
-    pending=pending.concat(ok).slice(0,MAX_IMGS);renderThumbs();updateCount();
-  });
+  var list=files.slice(0,room);
+  (function next(i){
+    if(i>=list.length)return;
+    openCrop(list[i],{ratio:4/3,shape:'rect',w:1400,q:.85,title:'調整貼文照片',step:list.length>1?(i+1)+' / '+list.length:''}).then(function(d){
+      if(d&&pending.length<MAX_IMGS){pending.push(d);renderThumbs();updateCount()}
+      next(i+1);
+    });
+  })(0);
 });
 ta.addEventListener('input',function(){grow();updateCount()});
 ta.addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();$('#composer').requestSubmit()}});
@@ -762,6 +959,7 @@ $('#resetBtn').addEventListener('click',function(){
 /* ---------- boot ---------- */
 function renderAll(){
   paintFields.forEach(function(f){f()});
+  renderBadges();
   applyLook();paintCover();syncIdentity();renderPosts();renderThumbs();updateCount();
 }
 renderAll();
