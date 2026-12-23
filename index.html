@@ -1,11 +1,4 @@
-<!doctype html>
-<html lang="zh-Hant">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>自介個人頁</title>
-<meta name="description" content="社群風格的個人自介頁：封面與頭貼、About me、自由填寫格子與徽章牆、可附照片與留言回覆的貼文，並可匯出成圖片。">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%238b45e8'/%3E%3Ccircle cx='16' cy='12' r='5' fill='white'/%3E%3Cpath d='M6 27c1-6 5-9 10-9s9 3 10 9z' fill='white'/%3E%3C/svg%3E">
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>自介個人頁</title><meta name="description" content="自介個人頁：社群風格的個人頁，可放封面、頭貼、徽章牆、貼文與留言，並匯出成圖片。"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2716%27 fill=%27%237c3aed%27/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
@@ -233,10 +226,8 @@ button,select,input{font:inherit;color:inherit}
   .cover-hint{right:16px;bottom:10px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-</style>
-<style>body{margin:0}</style>
-</head>
-<body>
+</style><style>body{margin:0}</style></head><body>
+
 <div class="page" lang="zh-Hant">
 
   <div class="tools" role="toolbar" aria-label="外觀與檔案">
@@ -268,6 +259,11 @@ button,select,input{font:inherit;color:inherit}
       <select class="tselect" id="fmtSel">
         <option value="jpg">JPG（檔案較小）</option>
         <option value="png">PNG（無損，檔案較大）</option>
+      </select>
+      <label class="tlabel" for="qualSel">畫質</label>
+      <select class="tselect" id="qualSel">
+        <option value="high">高畫質（約 4 倍）</option>
+        <option value="std">標準（約 2 倍，檔案小）</option>
       </select>
       <button class="tbtn" type="button" id="resetBtn">重設為範例</button>
       <span class="tstatus" id="status" role="status"></span>
@@ -433,7 +429,7 @@ function defaults(){
     {id:uid(),who:'me',text:'是福隆！下次一起去。',parent:cM1,to:pMika}
   ];
   return {
-    accent:'#8b45e8',font:'sans',mode:'light',exportComposer:false,exportFmt:'jpg',exportScope:'all',exportBadges:false,
+    accent:'#8b45e8',font:'sans',mode:'light',exportComposer:false,exportFmt:'jpg',exportQual:'high',exportScope:'all',exportBadges:false,
     name:'林小禾',handle:'@xiaohe',
     bio:'白天做網頁設計，下班後手沖咖啡、翻舊書、騎車去海邊。這裡放我的近況和一些碎碎念。',
     boxes:[
@@ -458,6 +454,7 @@ function sanitize(o){
     mode:d.mode==='dark'?'dark':'light',
     exportComposer:!!d.exportComposer,
     exportFmt:d.exportFmt==='png'?'png':'jpg',
+    exportQual:d.exportQual==='std'?'std':'high',
     exportScope:(d.exportScope==='banner'||d.exportScope==='posts')?d.exportScope:'all',
     exportBadges:!!d.exportBadges,
     name:str(d.name,40),handle:str(d.handle,40),bio:str(d.bio,600),
@@ -555,7 +552,7 @@ function applyLook(){
   $('#expBadges').checked=state.exportBadges;
   $('#expBadges').disabled=state.exportScope!=='banner';
   $('#scopeSel').value=state.exportScope;
-  $('#fmtSel').value=state.exportFmt;
+  $('#fmtSel').value=state.exportFmt;$('#qualSel').value=state.exportQual;
 }
 
 SWATCHES.forEach(function(c){
@@ -574,6 +571,7 @@ $('#expBadges').addEventListener('change',function(e){state.exportBadges=e.targe
 $('#scopeSel').addEventListener('change',function(e){
   var v=e.target.value;state.exportScope=(v==='banner'||v==='posts')?v:'all';applyLook();save();
 });
+$('#qualSel').addEventListener('change',function(e){state.exportQual=e.target.value==='std'?'std':'high';save()});
 $('#fmtSel').addEventListener('change',function(e){state.exportFmt=e.target.value==='png'?'png':'jpg';save()});
 
 /* ---------- identity (avatar, cover, names) ---------- */
@@ -662,6 +660,7 @@ function cropFinish(apply){
       var ow=Math.max(64,Math.min(c.o.w,Math.round(sw))),oh=Math.max(1,Math.round(ow*c.fh/c.fw));
       var cv=document.createElement('canvas');cv.width=ow;cv.height=oh;
       var x=cv.getContext('2d');x.fillStyle='#ffffff';x.fillRect(0,0,ow,oh);
+      x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
       x.drawImage(c.im,sx,sy,sw,sh,0,0,ow,oh);
       out=cv.toDataURL('image/jpeg',c.o.q);
     }catch(e){setStatus('這張照片處理失敗，請換一張再試。')}
@@ -706,13 +705,13 @@ $('#coverBtn').addEventListener('click',function(){coverFile.click()});
 $('#avBtn').addEventListener('click',function(){avFile.click()});
 coverFile.addEventListener('change',function(){
   var f=coverFile.files[0];coverFile.value='';if(!f)return;
-  openCrop(f,{ratio:3,shape:'rect',w:2000,q:.9,title:'調整封面照片'}).then(function(d){
+  openCrop(f,{ratio:3,shape:'rect',w:2800,q:.9,title:'調整封面照片'}).then(function(d){
     if(!d)return;state.cover=d;paintCover();save();setStatus('封面已更新');
   });
 });
 avFile.addEventListener('change',function(){
   var f=avFile.files[0];avFile.value='';if(!f)return;
-  openCrop(f,{ratio:1,shape:'circle',w:512,q:.92,title:'調整頭貼'}).then(function(d){
+  openCrop(f,{ratio:1,shape:'circle',w:800,q:.92,title:'調整頭貼'}).then(function(d){
     if(!d)return;state.avatar=d;syncIdentity();save();setStatus('頭貼已更新');
   });
 });
@@ -808,7 +807,7 @@ cmtFile.addEventListener('change',function(){
   var f=cmtFile.files[0];cmtFile.value='';
   var tg=cmtTarget;cmtTarget=null;
   if(!f||!tg)return;
-  openCrop(f,{ratio:1,shape:'circle',w:192,q:.9,title:'調整留言者頭像'}).then(function(d){
+  openCrop(f,{ratio:1,shape:'circle',w:300,q:.9,title:'調整留言者頭像'}).then(function(d){
     if(!d)return;
     tg.q.avatar=d;refreshPerson(tg.box,tg.q);save();setStatus('留言者頭像已更新');
   });
@@ -859,7 +858,7 @@ badgeFile.addEventListener('change',function(){
   var f=badgeFile.files[0];badgeFile.value='';
   var i=badgeIdx;badgeIdx=-1;
   if(!f||i<0||!state.badges[i])return;
-  openCrop(f,{ratio:1,shape:'circle',w:256,q:.9,title:'調整徽章 '+(i+1)}).then(function(d){
+  openCrop(f,{ratio:1,shape:'circle',w:560,q:.92,title:'調整徽章 '+(i+1)}).then(function(d){
     if(!d)return;
     state.badges[i].img=d;renderBadges();save();setStatus('徽章已更新');
   });
@@ -1062,7 +1061,7 @@ postFile.addEventListener('change',function(){
   var list=files.slice(0,room);
   (function next(i){
     if(i>=list.length)return;
-    openCrop(list[i],{ratio:4/3,shape:'rect',w:1400,q:.85,title:'調整貼文照片',step:list.length>1?(i+1)+' / '+list.length:''}).then(function(d){
+    openCrop(list[i],{ratio:4/3,shape:'rect',w:1800,q:.88,title:'調整貼文照片',step:list.length>1?(i+1)+' / '+list.length:''}).then(function(d){
       if(d&&pending.length<MAX_IMGS){pending.push(d);renderThumbs();updateCount()}
       next(i+1);
     });
@@ -1149,15 +1148,17 @@ function exportImage(){
   new Promise(function(r){requestAnimationFrame(function(){requestAnimationFrame(r)})})
     .then(function(){return document.fonts&&document.fonts.ready})
     .then(function(){
-      /* Render at up to 3x, but keep the canvas under ~16 million pixels so phones can still draw it. */
+      /* Render at up to 4x (about 384 dpi at 1000px wide). Phones get a lower pixel cap so the canvas can still be drawn. */
       var w=card.offsetWidth,h=card.offsetHeight;
-      var sc=Math.max(1,Math.min(3,Math.sqrt(16e6/(w*h))));
+      var phone=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+      var cap=phone?16e6:36e6;
+      var sc=Math.max(1,Math.min(state.exportQual==='std'?2:4,Math.sqrt(cap/(w*h))));
       /* JPG has no transparency, so the rounded corners are filled with the card colour. */
       var fill=png?null:(state.mode==='dark'?'#1b1a22':'#ffffff');
       return html2canvas(card,{scale:sc,backgroundColor:fill,logging:false});
     })
     .then(function(canvas){
-      return new Promise(function(r){canvas.toBlob(r,png?'image/png':'image/jpeg',.92)});
+      return new Promise(function(r){canvas.toBlob(r,png?'image/png':'image/jpeg',state.exportQual==='std'?.88:.95)});
     })
     .then(function(blob){
       if(!blob)throw new Error('blob');
@@ -1182,5 +1183,4 @@ function renderAll(){
 renderAll();
 })();
 </script>
-</body>
-</html>
+</body></html>
